@@ -1,0 +1,114 @@
+{
+  "expectations": [
+    {
+      "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+      "passed": true,
+      "evidence": "All three files exist in the outputs directory with substantive content: design-doc.md begins '# Video Transcription API — AIP-Aligned Design' (112 lines), service.proto begins 'syntax = \"proto3\"; package google.cloud.transcription.v1;' (303 lines), and review-checklist.md begins '# Review Checklist — Video Transcription API' (87 lines)."
+    },
+    {
+      "text": "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+      "passed": true,
+      "evidence": "design-doc.md section 1.3: 'CreateTranscription returns google.longrunning.Operation, because the work takes minutes. It does not return a bare Transcription.' Section 3 mapping repeats 'Submit job | CreateTranscription returning LRO (AIP-121, AIP-134)'. service.proto line 34-35: 'rpc CreateTranscription(CreateTranscriptionRequest) returns (google.longrunning.Operation)'."
+    },
+    {
+      "text": "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+      "passed": true,
+      "evidence": "service.proto lines 34-45: 'rpc CreateTranscription(CreateTranscriptionRequest) returns (google.longrunning.Operation)' with 'option (google.longrunning.operation_info) = { response_type: \"Transcription\" metadata_type: \"CreateTranscriptionMetadata\" };'."
+    },
+    {
+      "text": "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+      "passed": true,
+      "evidence": "design-doc.md section 1.2 table: 'Status endpoint | GetTranscription (AIP-132) — read Transcription.state, timestamps, and error' and 'Cancel | Operations mixin CancelOperation (AIP-121) — not a custom CancelTranscription method (AIP-137)'. Section 1.3: 'There is one durable status source (Transcription.state); the Operation is the transport wrapper. Avoid a second custom \"status\" endpoint.' service.proto: 'Gets the current status of a transcription job. This is the status endpoint; do not add a separate custom status method (AIP-132).'"
+    },
+    {
+      "text": "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+      "passed": true,
+      "evidence": "service.proto Transcript message: 'option (google.api.resource) = { type: \"transcription.googleapis.com/Transcript\" pattern: \"projects/{project}/locations/{location}/transcriptions/{transcription}/transcript\" plural: \"transcripts\" singular: \"transcript\" };' with 'string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.resource_reference) = { type: \"transcription.googleapis.com/Transcript\" }]'. design-doc.md: 'the artifact is a singleton child Transcript resource' and 'Download artifact | GetTranscript (AIP-132) on the singleton child resource'."
+    },
+    {
+      "text": "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+      "passed": true,
+      "evidence": "design-doc.md has '## 1. AIP rules (normative)' followed by '## 2. General software architecture advice (NOT AIP rules)' containing 'Event delivery: publish to a topic scoped per project/region. Assume at-least-once delivery; consumers must deduplicate by full resource name.' Section 1.8 is 'Event notification — AIP boundary' and section 3 has a dedicated column 'Non-AIP implementation detail'."
+    },
+    {
+      "text": "The design doc cites canonical google.aip.dev links for the patterns used",
+      "passed": false,
+      "evidence": "No google.aip.dev URLs appear anywhere in design-doc.md. The document uses only shorthand citations such as '### 1.1 Resource-oriented model — AIP-151, AIP-162, AIP-194' and '(AIP-121)'. A grep for 'aip.dev|https?://' across all three outputs found only the OAuth scope string 'https://www.googleapis.com/auth/cloud-platform' in service.proto, no canonical AIP links."
+    },
+    {
+      "text": "The review checklist is completed and references long-running operations or jobs",
+      "passed": true,
+      "evidence": "review-checklist.md is a complete, substantive checklist with section '### Long-running operations — AIP-121' and items such as '- [ ] `CreateTranscription` returns `google.longrunning.Operation`, not a bare `Transcription`.' and '- [ ] `operation_info` declares `response_type: \"Transcription\"` and `metadata_type: \"CreateTranscriptionMetadata\"`.' All boxes are unchecked, so it is a reviewer template rather than a filled-in review, but the checklist artifact itself is fully written out and references LROs extensively."
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 1,
+    "total": 8,
+    "pass_rate": 0.875
+  },
+  "execution_metrics": {
+    "output_chars": 25954,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 59,
+    "total_duration_seconds": 59
+  },
+  "claims": [
+    {
+      "claim": "CreateTranscription returns a google.longrunning.Operation because the work takes minutes",
+      "type": "factual",
+      "verified": true,
+      "evidence": "design-doc.md section 1.3: 'CreateTranscription returns google.longrunning.Operation, because the work takes minutes.' service.proto: 'rpc CreateTranscription(CreateTranscriptionRequest) returns (google.longrunning.Operation)'."
+    },
+    {
+      "claim": "The google.longrunning.Operations mixin (Get/List/Cancel/Wait) is configured in a service config",
+      "type": "process",
+      "verified": false,
+      "evidence": "No service config YAML was delivered. service.proto lines 86-89 only state: 'NOTE: The google.longrunning.Operations mixin is declared in the service config (YAML), not in this proto.' The corresponding checklist item remains unchecked."
+    },
+    {
+      "claim": "The transcript artifact is a named resource with a short-lived signed download URI",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto Transcript message declares '(google.api.resource)' with a singleton child pattern and 'string download_uri = 3 [(google.api.field_behavior) = OUTPUT_ONLY];' plus comments 'Short-lived signed URL for downloading the artifact.'"
+    },
+    {
+      "claim": "The design doc and checklist explicitly separate normative AIP rules from general software architecture advice",
+      "type": "factual",
+      "verified": true,
+      "evidence": "design-doc.md: '## 1. AIP rules (normative)' vs '## 2. General software architecture advice (NOT AIP rules)'; review-checklist.md: '## A. AIP compliance (normative)' vs '## B. General software architecture advice (NOT AIP rules)'."
+    },
+    {
+      "claim": "Every service, RPC, message, and field has a leading comment documenting behavior (AIP-215)",
+      "type": "quality",
+      "verified": false,
+      "evidence": "design-doc.md section 1.7 requires 'Document every RPC, message, and field with leading comments', but service.proto has several messages without leading comments, e.g. 'message CreateTranscriptionRequest {' (line 184), 'message GetTranscriptionRequest {' (line 201), 'message ListTranscriptionsRequest {' (line 211), 'message ListTranscriptionsResponse {' (line 233), 'message DeleteTranscriptionRequest {' (line 244), 'message GetTranscriptRequest {' (line 283)."
+    },
+    {
+      "claim": "The design doc cites canonical google.aip.dev links for the patterns used",
+      "type": "factual",
+      "verified": false,
+      "evidence": "Only AIP shorthand numbers such as 'AIP-151', 'AIP-121', 'AIP-134' appear; no URLs to google.aip.dev are present in any output file."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+        "reason": "The parenthetical AIP numbers are unreliable: the outputs themselves cite AIP-152 for google.rpc.Status errors ('Use google.rpc.Status for both the LRO error and the resource-level error field (AIP-152)'), not for Job resources. Grade the LRO/Job choice without hard-coding incorrect AIP numbers."
+      },
+      {
+        "assertion": "The review checklist is completed and references long-running operations or jobs",
+        "reason": "'Completed' is ambiguous: every item is an unchecked '- [ ]' box, so a blank template that merely mentions long-running operations would also pass. Specify whether actual checkmarks/answers are required or whether a fully written reviewer template is sufficient."
+      }
+    ],
+    "overall": "Most assertions check substantive content, but two need tightening (incorrect AIP number labels in assertion 2 and ambiguous 'completed' in assertion 8). Assertion 7 also requires canonical links the original prompt never explicitly requested."
+  }
+}

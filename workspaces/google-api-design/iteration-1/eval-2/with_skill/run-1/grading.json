@@ -1,0 +1,110 @@
+{
+  "expectations": [
+    {
+      "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+      "passed": true,
+      "evidence": "All three files exist in the outputs directory and contain substantive, non-stub content: design-doc.md (193 lines, 23,354 chars) begins '# API Design: Video Transcription API' and includes Resource model, Method matrix, Common patterns, Errors and retries, Architecture notes, Versioning, and AIP references sections; service.proto (362 lines, 13,511 chars) contains 'syntax = \"proto3\";', 'package videotranscription.v1;', a 'service VideoTranscription' with six RPCs, and message definitions; review-checklist.md (84 lines, 10,362 chars) begins '# API Design Review Checklist: Video Transcription API' with filled sections and a Verdict."
+    },
+    {
+      "text": "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+      "passed": true,
+      "evidence": "design-doc.md Summary: 'creation returns a `google.longrunning.Operation` ([AIP-151](https://google.aip.dev/151)) because the work takes minutes.' Common patterns: 'Long-running operations ([AIP-151]...): `CreateTranscript` returns `Operation` with `response_type: \"Transcript\"` and `metadata_type: \"TranscriptOperationMetadata\"`.' And: 'Jobs pattern considered and rejected ([AIP-152]...): a `Job` is for tasks with distinct setup/configuration and execution (recurring work or separate permissions). A transcript is a one-shot request whose configuration is supplied at creation, so it adds a needless `Run` step and a second resource. This is a deliberate pattern choice, not a deviation.'"
+    },
+    {
+      "text": "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+      "passed": true,
+      "evidence": "service.proto: 'rpc CreateTranscript(CreateTranscriptRequest) returns (google.longrunning.Operation)' with 'option (google.longrunning.operation_info) = { response_type: \"Transcript\" metadata_type: \"TranscriptOperationMetadata\" };' The dedicated 'message TranscriptOperationMetadata' is defined with create_time, update_time, state, progress_percent, and issues fields."
+    },
+    {
+      "text": "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+      "passed": true,
+      "evidence": "design-doc.md method matrix: 'Operations.GetOperation ... This **is** the status endpoint; no `GetTranscriptStatus` is defined' and 'Operations.CancelOperation ... This **is** cancellation; no `CancelTranscript` is defined'. Common patterns: 'Status and cancellation: exclusively `Operations.GetOperation` and `Operations.CancelOperation`. No `status`, `progress`, `cancel_requested`, or `cancel` field is added to `Transcript`; no custom polling field is invented.' service.proto closing comment: 'GetOperation is the canonical status endpoint and CancelOperation is the canonical cancellation endpoint. Do not add Transcript-specific status or cancel RPCs.'"
+    },
+    {
+      "text": "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+      "passed": true,
+      "evidence": "The second branch is satisfied by explicit documentation. design-doc.md Resource model notes: 'The artifact is not modeled as an API resource because the API does not own its lifecycle; `FetchTranscript` returns a URL to bytes held by the storage subsystem.' Field decisions: '`download_url`, `expire_time` ... Short-lived HTTPS URL only; named `url` per [AIP-140]'. The artifact metadata is instead carried by the LRO response resource: 'response type is `Operation` resolving to `Transcript`' (method matrix) and proto 'message Transcript.Result' holds mime_type, size_bytes, sha256_checksum, segment_count, with comment 'The signed download URL is deliberately not stored here; call FetchTranscript to obtain one.' The design also states why the choice is not a deviation: 'Choosing AIP-151 over AIP-152 is a pattern choice, not a deviation.'"
+    },
+    {
+      "text": "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+      "passed": true,
+      "evidence": "design-doc.md line 116: '## Architecture notes (general software architecture, not AIP rules)' followed by 'Everything in this section is engineering guidance informed by the API shape. It is **not** AIP doctrine and should not be cited as such.' It contains the bullets '**Event notification (not governed by an AIP):** the completion event is a product-level integration, not part of the AIP-governed surface. Publish a CloudEvent ... to a project-scoped Pub/Sub topic' and '**Service boundaries / ownership:** the Video Transcription service owns `Transcript` state and answers `Get`/`List`. A separate worker pool performs media decoding and ASR ...'. The Summary also says 'Event notification is described only in the separately labeled architecture section: there is no general AIP governing event delivery.'"
+    },
+    {
+      "text": "The design doc cites canonical google.aip.dev links for the patterns used",
+      "passed": true,
+      "evidence": "Inline canonical links throughout, e.g. '[AIP-151](https://google.aip.dev/151)', '[AIP-152](https://google.aip.dev/152)', '[AIP-133](https://google.aip.dev/133)', '[AIP-136](https://google.aip.dev/136)', '[AIP-216](https://google.aip.dev/216)', plus a dedicated '## AIP references' section listing 40 canonical entries such as '- [AIP-151](https://google.aip.dev/151) — Long-running operations' and '- [AIP-152](https://google.aip.dev/152) — Jobs (considered and rejected)'."
+    },
+    {
+      "text": "The review checklist is completed and references long-running operations or jobs",
+      "passed": true,
+      "evidence": "review-checklist.md has every item marked '[x]' with PASS or N/A across Resources and naming, Methods, Fields and types, Patterns, Polish and evolution, 'AIP vs. general architecture separation', and 'Consistency of deliverables'. Methods section: 'Long-running work uses `Operation` ([AIP-151](https://google.aip.dev/151)) or the jobs pattern ([AIP-152](https://google.aip.dev/152)), not custom polling fields. — `CreateTranscript` returns `Operation` with both `operation_info` types set; status is `Operations.GetOperation`, cancellation is `Operations.CancelOperation`'. Deviations table calls out '[AIP-152] ... considered and rejected in favor of [AIP-151]'; Findings table 'None found'; Verdict 'Ready for review'."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "output_chars": 47227,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 142,
+    "total_duration_seconds": 142
+  },
+  "claims": [
+    {
+      "claim": "The Operations service is imported from google.longrunning rather than redefined by this API",
+      "type": "factual",
+      "verified": true,
+      "evidence": "design-doc.md: 'The `Operations` service is implemented as required by [AIP-151]; it is imported, not redefined.' service.proto line 14: 'import \"google/longrunning/operations.proto\";' and there is no 'service Operations' declaration in the file; the only service is 'VideoTranscription'."
+    },
+    {
+      "claim": "Design doc resource model matches the proto messages and annotations (one Transcript resource with identical pattern/type)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "design-doc.md: '| `videotranscription.googleapis.com/Transcript` | `projects/{project}/transcripts/{transcript}` |' and service.proto: 'type: \"videotranscription.googleapis.com/Transcript\" pattern: \"projects/{project}/transcripts/{transcript}\" singular: \"transcript\" plural: \"transcripts\"'."
+    },
+    {
+      "claim": "Method matrix matches the actual RPCs and HTTP paths",
+      "type": "factual",
+      "verified": true,
+      "evidence": "The design doc's 6-row API method matrix (GetTranscript GET /v1/{name=projects/*/transcripts/*}, ListTranscripts GET /v1/{parent=projects/*}/transcripts, CreateTranscript POST /v1/{parent=projects/*}/transcripts, UpdateTranscript PATCH /v1/{transcript.name=...}, DeleteTranscript DELETE /v1/{name=...}, FetchTranscript POST /v1/{name=...}:fetch) matches the six RPCs and identical HTTP annotations in service.proto; both also list Operations.GetOperation and Operations.CancelOperation as standard."
+    },
+    {
+      "claim": "Every message, RPC, and field has a useful American English comment",
+      "type": "quality",
+      "verified": true,
+      "evidence": "service.proto comments all six RPCs and all messages/fields, including enum values ('// The default value; the state is not known or not set.') and the internal note wrapped as '// (-- Status and cancellation are provided by google.longrunning.Operations: ... --)'."
+    },
+    {
+      "claim": "No custom status/cancel/polling fields are added to the Transcript resource",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto 'message Transcript' fields are name, display_name, input_uri, language_code, output_format, state, create_time, update_time, complete_time, result, etag, media_duration. 'progress_percent' appears only in 'TranscriptOperationMetadata', i.e. standard LRO metadata, not on Transcript."
+    },
+    {
+      "claim": "No intentional AIP violations in this design",
+      "type": "quality",
+      "verified": true,
+      "evidence": "design-doc.md '## Deviations from AIP' table: '| — | None | No intentional AIP violations in this design. | — |' and review-checklist.md Findings: '| — | — | None found. | — | — |'; the custom FetchTranscript method is justified under AIP-136 in both files, and no not-precedent comment is claimed necessary."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+        "reason": "This assertion checks only file creation; three empty or stub files would pass it. It happens to be satisfied by genuinely complete files here, but a discriminating version should require substantive content (e.g., proto defines the CreateTranscript RPC with operation_info, checklist has marked items, doc has a labeled architecture section) rather than filenames alone."
+      }
+    ],
+    "overall": "Assertions 2-8 are well targeted and content-based. Only assertion 1 is trivially satisfiable by empty files; consider strengthening it to check minimum content or key sections."
+  }
+}

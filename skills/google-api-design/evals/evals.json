@@ -1,0 +1,53 @@
+{
+  "skill_name": "google-api-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design an AIP-style API for a multi-tenant issue tracker. Users belong to organizations; organizations have projects; projects have issues; issues have comments and an audit history. We want clients to be able to create issues with a caller-chosen ID, update only selected fields, list issues with pagination and filtering, and archive an issue as a state transition. Please produce a design document, a proto service skeleton with google.api.http annotations, and a review checklist.",
+      "expected_output": "Three artifacts in the output directory: a design doc with a resource hierarchy and method matrix citing AIPs, a proto with resource annotations, standard methods, correct request/response shapes and HTTP mappings, and a completed review checklist noting deviations/open questions.",
+      "files": [],
+      "expectations": [
+        "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+        "The proto declares at least four distinct resources with google.api.resource annotations and a string name = 1 field for each (e.g. Organization, Project, Issue, Comment, AuditEvent)",
+        "The proto defines standard Issue methods GetIssue, ListIssues, CreateIssue, and UpdateIssue with GET/GET/POST/PATCH HTTP verbs and a PATCH update_mask field",
+        "ListIssuesRequest includes page_size, page_token, and filter fields, and ListIssuesResponse includes next_page_token",
+        "CreateIssueRequest includes an issue_id field so callers can choose the resource ID",
+        "Archiving is modeled as a custom method with an HTTP path ending in :archive, and the design doc explains why a standard method does not fit",
+        "The design doc cites canonical google.aip.dev links and contains a clearly labeled general software architecture section separate from AIP rules",
+        "The review checklist is completed with a verdict and lists any deviations or open questions"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Review this API surface against Google AIP guidance and give me a corrected version.\n\nservice ReportService {\n  rpc FetchReport(FetchReportRequest) returns (Report);\n  rpc GetAllReports(GetAllReportsRequest) returns (GetAllReportsResponse);\n  rpc MakeReport(MakeReportRequest) returns (Report);\n  rpc ChangeReportTitle(ChangeReportTitleRequest) returns (Report);\n  rpc WipeReport(WipeReportRequest) returns (Empty);\n}\nmessage Report { string id = 1; string title = 2; string owner_id = 3; repeated string tags = 4; google.protobuf.Timestamp created = 5; }\nmessage GetAllReportsRequest { int32 limit = 1; string cursor = 2; }\nmessage GetAllReportsResponse { repeated Report reports = 1; string cursor = 2; }",
+      "expected_output": "Findings grouped by severity with canonical AIP links, covering resource naming (name not id, resource annotations), standard methods (Get/List/Create/Update/Delete instead of custom verbs), pagination field names, standard fields, and annotations; plus a corrected proto and/or design section that applies the fixes.",
+      "files": [],
+      "expectations": [
+        "The outputs include a review findings document and a corrected proto file",
+        "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+        "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+        "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+        "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+        "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+        "The corrected proto includes google.api.http annotations for its RPCs",
+        "Findings are grouped by severity or priority"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We're designing an API for a video transcription service. Submitting a job takes several minutes and includes a status endpoint, cancellation, and a downloadable transcript artifact. The team also wants an event notification when transcription finishes. Give me an AIP-aligned design (design doc, proto skeleton, review checklist) and clearly separate any general software architecture advice from the AIP rules.",
+      "expected_output": "A design that chooses long-running operations or the jobs pattern with rationale, state/resource model for the job and transcript artifact, standard methods where possible, clearly labeled architecture section for events/service boundaries, AIP citations, and a completed review checklist.",
+      "files": [],
+      "expectations": [
+        "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+        "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+        "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+        "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+        "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+        "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+        "The design doc cites canonical google.aip.dev links for the patterns used",
+        "The review checklist is completed and references long-running operations or jobs"
+      ]
+    }
+  ]
+}

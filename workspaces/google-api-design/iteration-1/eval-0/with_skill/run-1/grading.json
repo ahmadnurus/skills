@@ -1,0 +1,95 @@
+{
+  "expectations": [
+    {
+      "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+      "passed": true,
+      "evidence": "outputs/ contains exactly the three required files, all substantive: design-doc.md (206 lines, begins '# API Design: Issue Tracker API'), service.proto (910 lines, 'syntax = \"proto3\"; package issuetracker.v1;'), and review-checklist.md (82 lines, '# API Design Review Checklist: Issue Tracker API')."
+    },
+    {
+      "text": "The proto declares at least four distinct resources with google.api.resource annotations and a string name = 1 field for each (e.g. Organization, Project, Issue, Comment, AuditEvent)",
+      "passed": true,
+      "evidence": "Six resource messages each carry `option (google.api.resource) = { ... }` and `string name = 1 [(google.api.field_behavior) = IDENTIFIER]`: User (lines 243-252), Organization (259-268), Project (295-305), Issue (327-337), Comment (408-418), and AuditEvent (446-456). Example: 'option (google.api.resource) = { type: \"issuetracker.googleapis.com/Issue\" pattern: \"organizations/{organization}/projects/{project}/issues/{issue}\" ... }; // string name = 1 [(google.api.field_behavior) = IDENTIFIER];'."
+    },
+    {
+      "text": "The proto defines standard Issue methods GetIssue, ListIssues, CreateIssue, and UpdateIssue with GET/GET/POST/PATCH HTTP verbs and a PATCH update_mask field",
+      "passed": true,
+      "evidence": "service.proto lines 124-157: `rpc GetIssue ... get: \"/v1/{name=organizations/*/projects/*/issues/*}\"`; `rpc ListIssues ... get: \"/v1/{parent=organizations/*/projects/*}/issues\"`; `rpc CreateIssue ... post: \"/v1/{parent=organizations/*/projects/*}/issues\" body: \"issue\"`; `rpc UpdateIssue ... patch: \"/v1/{issue.name=organizations/*/projects/*/issues/*}\" body: \"issue\"`. UpdateIssueRequest (lines 752-762) contains `google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];`."
+    },
+    {
+      "text": "ListIssuesRequest includes page_size, page_token, and filter fields, and ListIssuesResponse includes next_page_token",
+      "passed": true,
+      "evidence": "ListIssuesRequest (lines 693-720) declares `int32 page_size = 2`, `string page_token = 3`, and `string filter = 4` ('A filter expression following AIP-160...'). ListIssuesResponse (lines 723-729) declares `repeated Issue issues = 1;` and `string next_page_token = 2;` ('A token for the next page; empty when there are no more pages.')."
+    },
+    {
+      "text": "CreateIssueRequest includes an issue_id field so callers can choose the resource ID",
+      "passed": true,
+      "evidence": "CreateIssueRequest (lines 732-749): `// The ID to use for the issue. If empty, the service generates one. ... string issue_id = 2 [(google.api.field_behavior) = OPTIONAL];`, and the RPC method signature is `\"parent,issue,issue_id\"`. The design doc also states 'caller-chosen issue IDs' and '`issue_id` | `string` | `OPTIONAL` | Caller-chosen ID on `CreateIssueRequest`, not on the resource'."
+    },
+    {
+      "text": "Archiving is modeled as a custom method with an HTTP path ending in :archive, and the design doc explains why a standard method does not fit",
+      "passed": true,
+      "evidence": "`rpc ArchiveIssue(ArchiveIssueRequest) returns (Issue) { option (google.api.http) = { post: \"/v1/{name=organizations/*/projects/*/issues/*}:archive\" body: \"*\" }; }` (lines 167-175). Design doc line 81 categorizes it as 'Custom | `state` is output-only; archive is a state transition, not a field edit'; line 18 adds 'Issue state is output-only. Clients change it with `ArchiveIssue`, not with `UpdateIssue`'; line 58 explains declarative-friendly style is intentionally avoided because '`ArchiveIssue` is an imperative state transition'."
+    },
+    {
+      "text": "The design doc cites canonical google.aip.dev links and contains a clearly labeled general software architecture section separate from AIP rules",
+      "passed": true,
+      "evidence": "Links appear throughout, e.g. '[AIP-121](https://google.aip.dev/121)', '[AIP-133](https://google.aip.dev/133)', and a 39-entry '## AIP references' list (lines 166-206). Line 135 has the dedicated heading '## Architecture notes (general software architecture, not AIP rules)' with separate bullets on service boundaries, management vs. data plane, consistency, and observability."
+    },
+    {
+      "text": "The review checklist is completed with a verdict and lists any deviations or open questions",
+      "passed": true,
+      "evidence": "review-checklist.md has a '## Verdict' section: 'Ready for review — the surface is consistent, AIP-aligned, and the two justified deviations and open questions are explicit; resolve the minor filter-documentation item before beta.' It has a '## Deviations' table with two documented AIP deviations, a '## Findings' table with three items, and '[x] **Pass** — Open questions are listed with owners, not silently resolved. — Five questions with owners and timing in the design doc.'"
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "output_chars": 66217,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 215,
+    "total_duration_seconds": 215
+  },
+  "claims": [
+    {
+      "claim": "Design doc's method matrix contains 25 RPCs that all appear in service.proto with matching verbs and paths.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Counted 25 rows in the design doc method matrix (lines 64-88) and 25 `rpc` declarations in service.proto (lines 27-233); spot-checks match, e.g. `ArchiveIssue | ... | POST /v1/{name=organizations/*/projects/*/issues/*}:archive` and `ListIssues | ... | GET /v1/{parent=organizations/*/projects/*}/issues`. The checklist's identical assertion at line 62 is therefore supported."
+    },
+    {
+      "claim": "All intentional deviations are marked with aip.dev/not-precedent comments in the proto.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto lines 240-242: '(-- aip.dev/not-precedent: Create, Update, and Delete are omitted because the identity provider owns the user lifecycle... --)' for User; lines 443-445: '(-- aip.dev/not-precedent: Create, Update, and Delete are omitted so clients cannot alter the audit trail... --)' for AuditEvent."
+    },
+    {
+      "claim": "Field behaviors annotate all request and resource fields except etag, which is intentionally unannotated per AIP-203.",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Checked proto messages: resource fields carry IDENTIFIER/REQUIRED/OPTIONAL/OUTPUT_ONLY (e.g. Issue.name IDENTIFIER, Issue.state OUTPUT_ONLY, CreateIssueRequest.issue_id OPTIONAL) while every `etag` declaration has no behavior option: `string etag = 5;` (Organization), `string etag = 11;` (Issue). The checklist repeats this at line 36."
+    },
+    {
+      "claim": "Ready for review — the surface is consistent, AIP-aligned, and the two justified deviations and open questions are explicit.",
+      "type": "quality",
+      "verified": true,
+      "evidence": "The three artifacts are mutually consistent (25 matching RPCs, six matching resource patterns), canonical AIP links and rationales are present throughout the design doc, and both deviations and five owned open questions are documented. Three minor items remain explicitly listed in the checklist Findings table."
+    },
+    {
+      "claim": "The design review was performed by the google-api-design skill.",
+      "type": "process",
+      "verified": false,
+      "evidence": "Unverifiable from available evidence: no execution transcript was provided. The only support is the checklist's self-label at line 3, 'Reviewer/Agent: google-api-design skill (self-review)'."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  }
+}

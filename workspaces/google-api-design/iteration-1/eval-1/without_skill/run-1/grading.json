@@ -1,0 +1,104 @@
+{
+  "expectations": [
+    {
+      "text": "The outputs include a review findings document and a corrected proto file",
+      "passed": true,
+      "evidence": "design-doc.md begins '# Design review: `ReportService`' and contains '## Critical findings', '## Major findings', and '## Minor findings'. service.proto contains 'syntax = \"proto3\";', 'package example.report.v1;', and a corrected 'service ReportService' with GetReport/ListReports/CreateReport/UpdateReport/DeleteReport RPCs."
+    },
+    {
+      "text": "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+      "passed": true,
+      "evidence": "design-doc.md M1: '`Report.id` must be `Report.name` with a resource definition (AIP-122)' and 'The corrected message declares: option (google.api.resource) = { type: \"example.com/Report\" pattern: \"projects/{project}/reports/{report}\" ... }; string name = 1 [(google.api.field_behavior) = IDENTIFIER];'. The verdict also calls out 'a resource model that exposes raw IDs instead of resource names'."
+    },
+    {
+      "text": "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+      "passed": true,
+      "evidence": "design-doc.md C1: 'All five method names are non-standard (AIP-131)' and '`FetchReport` → `GetReport`; `GetAllReports` → `ListReports`; `MakeReport` → `CreateReport`; `ChangeReportTitle` → `UpdateReport` (with a field mask targeting `title`); `WipeReport` → `DeleteReport`'. The 'Method mapping summary' repeats all five mappings and 'Intentional design decisions' states 'No custom methods were added; everything fits the five standard methods.'"
+    },
+    {
+      "text": "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+      "passed": true,
+      "evidence": "service.proto ListReportsRequest has 'int32 page_size = 2' and 'string page_token = 3'; ListReportsResponse has 'string next_page_token = 2'. design-doc.md C3 states '`limit` and `cursor` are non-standard names' and requires 'int32 page_size = ...;' / 'string page_token = ...;' / 'string next_page_token = 2;'. No 'limit' or 'cursor' field remains in the corrected proto."
+    },
+    {
+      "text": "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+      "passed": true,
+      "evidence": "service.proto Report has 'google.protobuf.Timestamp create_time = 5', 'string name = 1 [(google.api.field_behavior) = IDENTIFIER]' replacing id, and 'string owner = 3' replacing owner_id. design-doc.md M3: '`created` must be `create_time` (AIP-142). Timestamp fields use a `_time` suffix', and M1/M2 document the name and owner changes. The retained 'title' field is used as the AIP-134 update-mask example ('update_mask containing `title` for this use case')."
+    },
+    {
+      "text": "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+      "passed": false,
+      "evidence": "No 'google.aip.dev' URL or any aip.dev link appears in any output file. Findings cite AIP numbers in parentheses only, e.g. '(AIP-131, AIP-122)' and '(AIP-132, AIP-158)'. The only URL found across all outputs is 'https://www.googleapis.com/auth/cloud-platform' in service.proto, which is an OAuth scope, not an AIP citation."
+    },
+    {
+      "text": "The corrected proto includes google.api.http annotations for its RPCs",
+      "passed": true,
+      "evidence": "All five RPCs in service.proto contain 'option (google.api.http) = {' — e.g. GetReport 'get: \"/v1/{name=projects/*/reports/*}\"', ListReports 'get: \"/v1/{parent=projects/*}/reports\"', CreateReport 'post: ... body: \"report\"', UpdateReport 'patch: ... body: \"report\"', DeleteReport 'delete: \"/v1/{name=projects/*/reports/*}\"'."
+    },
+    {
+      "text": "Findings are grouped by severity or priority",
+      "passed": true,
+      "evidence": "design-doc.md defines 'Severity legend: **Critical** = breaks the standard method contract ...; **Major** = violates resource modeling or annotation requirements; **Minor** = recommended completeness/ergonomics improvement.' and groups findings under '## Critical findings' (C1-C6), '## Major findings' (M1-M7), and '## Minor findings' (N1-N3)."
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 1,
+    "total": 8,
+    "pass_rate": 0.875
+  },
+  "execution_metrics": {
+    "output_chars": 17983,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 49,
+    "total_duration_seconds": 49
+  },
+  "claims": [
+    {
+      "claim": "The Get request was not defined in the provided surface",
+      "type": "factual",
+      "verified": true,
+      "evidence": "The eval prompt defines only Report, GetAllReportsRequest, and GetAllReportsResponse; design-doc.md C2 states 'The Get request was not defined in the provided surface', and the corrected proto adds a new GetReportRequest message."
+    },
+    {
+      "claim": "All imported types resolve: annotations.proto, client.proto, field_behavior.proto, resource.proto, empty.proto, field_mask.proto, timestamp.proto",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto imports all seven files. Checked the canonical google/api/client.proto (googleapis master): it defines the 'default_host' and 'oauth_scopes' ServiceOptions extensions used in the service block, so the claim is supported."
+    },
+    {
+      "claim": "Field numbers in Report are stable relative to the original (1–5 retained; 6 added for etag)",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Original prompt message: id=1, title=2, owner_id=3, tags=4, created=5. Corrected proto: name=1, title=2, owner=3, tags=4, create_time=5, etag=6."
+    },
+    {
+      "claim": "No custom methods were added; everything fits the five standard methods",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto declares exactly five RPCs: GetReport, ListReports, CreateReport, UpdateReport, DeleteReport; no custom verb remains."
+    },
+    {
+      "claim": "Soft delete is the default and force opts into permanent removal",
+      "type": "quality",
+      "verified": false,
+      "evidence": "The behavior is only asserted in comments ('The deletion is soft by default; set force to remove the report permanently' and 'If true, permanently removes the report instead of a soft delete') and a 'bool force = 2' field. No server implementation is present in the outputs, so the runtime behavior cannot be verified."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [
+      {
+        "assertion": "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+        "reason": "This assertion passes on `create_time` alone, so a corrected proto that renamed only `created` while leaving `id` and `owner_id` untouched and documenting nothing would also pass. Consider requiring the full set of standard renames (name/create_time/owner or display_name) or an explicit rationale for each retained non-standard field."
+      }
+    ],
+    "overall": "Assertions cover the main deliverables well, but the field-naming assertion is easy to satisfy partially. The missing canonical AIP URLs were correctly caught as a failure."
+  }
+}

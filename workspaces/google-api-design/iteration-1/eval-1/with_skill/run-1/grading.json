@@ -1,0 +1,87 @@
+{
+  "expectations": [
+    {
+      "text": "The outputs include a review findings document and a corrected proto file",
+      "passed": true,
+      "evidence": "Outputs contain review findings documents (`review-checklist.md`, `design-doc.md`) and a corrected proto (`service.proto`). `review-checklist.md` includes a '## Findings' table (e.g., 'Blocker | `Report` | Missing `name` as `IDENTIFIER`...'); `design-doc.md` includes '## Severity-grouped findings' with Blocker/Major/Minor tables; `service.proto` defines the corrected `ReportService` with standard RPCs and resource messages."
+    },
+    {
+      "text": "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+      "passed": true,
+      "evidence": "design-doc.md states: 'Resource has no canonical `name` field and no `google.api.resource` annotation. Using `id` as an ad hoc identifier prevents consistent resource naming, references, and tooling.' and recommends 'Add `string name = 1 [(google.api.field_behavior) = IDENTIFIER]` and a `google.api.resource` annotation...'. review-checklist.md similarly marks: 'Fail (original) / Pass (corrected) — Resource messages declare `google.api.resource`...' and 'Fail (original) / Pass (corrected) — Every resource has `string name = 1` as `IDENTIFIER`; `name` is not used for display labels. Original used `id`.'"
+    },
+    {
+      "text": "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+      "passed": true,
+      "evidence": "design-doc.md Blocker finding: 'RPCs use non-standard verbs (`Fetch`, `GetAll`, `Make`, `ChangeReportTitle`, `Wipe`)... Replace with `GetReport`, `ListReports`, `CreateReport`, `UpdateReport`, `DeleteReport`. Only keep a custom method if a standard method cannot express the operation.' The corrected `service.proto` implements exactly these standard RPCs (GetReport/ListReports/CreateReport/UpdateReport/DeleteReport)."
+    },
+    {
+      "text": "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+      "passed": true,
+      "evidence": "service.proto ListReportsRequest defines `int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];` and `string page_token = 3 [(google.api.field_behavior) = OPTIONAL];`; ListReportsResponse defines `string next_page_token = 2;`. No `limit` or `cursor` fields appear in the corrected proto."
+    },
+    {
+      "text": "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+      "passed": true,
+      "evidence": "service.proto uses standard timestamp names: `google.protobuf.Timestamp create_time = 5 ... OUTPUT_ONLY;` and `google.protobuf.Timestamp update_time = 6 ... OUTPUT_ONLY;`, and uses `owner` (resource reference) instead of `owner_id`. For `title` (not `display_name`), design-doc.md explicitly documents the choice: '`title` is acceptable, but the design should be explicit about whether it is human-readable display text... Document `title` clearly; use `display_name` instead if it is a generic UI label.' review-checklist.md also states 'use `display_name` instead if it is a generic UI label'."
+    },
+    {
+      "text": "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+      "passed": true,
+      "evidence": "Both review documents cite many canonical AIP URLs. Examples include design-doc.md references: [AIP-122](https://google.aip.dev/122), [AIP-123](https://google.aip.dev/123), [AIP-132](https://google.aip.dev/132), [AIP-158](https://google.aip.dev/158), [AIP-134](https://google.aip.dev/134), etc.; review-checklist.md includes AIP links throughout the checklist and findings table (AIP-121/122/123/127/130-136/140/142/148/158/161/203 etc.)."
+    },
+    {
+      "text": "The corrected proto includes google.api.http annotations for its RPCs",
+      "passed": true,
+      "evidence": "service.proto includes `import \"google/api/annotations.proto\";` and every RPC has a google.api.http annotation: GetReport `get: \"/v1/{name=projects/*/reports/*}\"`, ListReports `get: \"/v1/{parent=projects/*}/reports\"`, CreateReport `post: \"/v1/{parent=projects/*}/reports\" body: \"report\"`, UpdateReport `patch: \"/v1/{report.name=projects/*/reports/*}\" body: \"report\"`, DeleteReport `delete: \"/v1/{name=projects/*/reports/*}\"`."
+    },
+    {
+      "text": "Findings are grouped by severity or priority",
+      "passed": true,
+      "evidence": "design-doc.md has '## Severity-grouped findings' with '### Blocker', '### Major', and '### Minor' subsections and severity columns in tables. review-checklist.md includes a 'Severity' column in its '## Findings' table with Blocker/Major/Minor values and a verdict section."
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "output_chars": 33918,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 155.0,
+    "total_duration_seconds": 155.0
+  },
+  "claims": [
+    {
+      "claim": "The corrected proto replaces all non-standard RPCs with standard Get/List/Create/Update/Delete methods",
+      "type": "factual",
+      "verified": true,
+      "evidence": "service.proto defines GetReport, ListReports, CreateReport, UpdateReport, and DeleteReport; no FetchReport/GetAllReports/MakeReport/ChangeReportTitle/WipeReport RPCs remain."
+    },
+    {
+      "claim": "The corrected proto adds google.api.resource annotation and name as IDENTIFIER",
+      "type": "factual",
+      "verified": true,
+      "evidence": "Report message includes `option (google.api.resource) = { type: \"reports.example.com/Report\" pattern: \"projects/{project}/reports/{report}\" ... }` and `string name = 1 [(google.api.field_behavior) = IDENTIFIER];`."
+    },
+    {
+      "claim": "Pagination uses standard AIP fields",
+      "type": "factual",
+      "verified": true,
+      "evidence": "ListReportsRequest has page_size/page_token and ListReportsResponse has next_page_token with AIP-132/158 comments."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  },
+  "eval_feedback": {
+    "suggestions": [],
+    "overall": "No suggestions, evals look solid."
+  }
+}

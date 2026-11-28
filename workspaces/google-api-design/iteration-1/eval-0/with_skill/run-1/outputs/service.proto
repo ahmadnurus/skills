@@ -1,0 +1,910 @@
+// Copyright 2026 Issue Tracker Authors. All rights reserved.
+//
+// API design skeleton for the Issue Tracker API. See design-doc.md for the
+// resource model, rationale, and canonical AIP links behind these choices.
+syntax = "proto3";
+
+package issuetracker.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/issuetracker/v1;issuetrackerpb";
+
+// IssueTracker manages organizations, projects, issues, comments, and the
+// audit history of issues for multi-tenant issue tracking. Clients can create
+// issues with caller-chosen IDs, update selected fields, list issues with
+// pagination and filtering, and archive issues as a state transition.
+service IssueTracker {
+  option (google.api.default_host) = "issuetracker.googleapis.com";
+
+  // Gets a user.
+  rpc GetUser(GetUserRequest) returns (User) {
+    option (google.api.http) = {
+      get: "/v1/{name=users/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists users visible to the caller.
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/users"
+    };
+  }
+
+  // Gets an organization.
+  rpc GetOrganization(GetOrganizationRequest) returns (Organization) {
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists organizations visible to the caller.
+  rpc ListOrganizations(ListOrganizationsRequest) returns (ListOrganizationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/organizations"
+    };
+  }
+
+  // Creates an organization with a caller-chosen ID.
+  rpc CreateOrganization(CreateOrganizationRequest) returns (Organization) {
+    option (google.api.http) = {
+      post: "/v1/organizations"
+      body: "organization"
+    };
+    option (google.api.method_signature) = "organization,organization_id";
+  }
+
+  // Updates selected fields of an organization.
+  rpc UpdateOrganization(UpdateOrganizationRequest) returns (Organization) {
+    option (google.api.http) = {
+      patch: "/v1/{organization.name=organizations/*}"
+      body: "organization"
+    };
+    option (google.api.method_signature) = "organization,update_mask";
+  }
+
+  // Deletes an organization. Children require `force` to cascade.
+  rpc DeleteOrganization(DeleteOrganizationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Gets a project.
+  rpc GetProject(GetProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/projects/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the projects in an organization.
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*}/projects"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a project with a caller-chosen ID.
+  rpc CreateProject(CreateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*}/projects"
+      body: "project"
+    };
+    option (google.api.method_signature) = "parent,project,project_id";
+  }
+
+  // Updates selected fields of a project.
+  rpc UpdateProject(UpdateProjectRequest) returns (Project) {
+    option (google.api.http) = {
+      patch: "/v1/{project.name=organizations/*/projects/*}"
+      body: "project"
+    };
+    option (google.api.method_signature) = "project,update_mask";
+  }
+
+  // Deletes a project. Issues require `force` to cascade.
+  rpc DeleteProject(DeleteProjectRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*/projects/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Gets an issue.
+  rpc GetIssue(GetIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/projects/*/issues/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists issues in a project with pagination, filtering, and ordering.
+  rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/projects/*}/issues"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates an issue with a caller-chosen ID.
+  rpc CreateIssue(CreateIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/projects/*}/issues"
+      body: "issue"
+    };
+    option (google.api.method_signature) = "parent,issue,issue_id";
+  }
+
+  // Updates selected fields of an issue. `state` is output only and cannot be
+  // changed here; use ArchiveIssue instead.
+  rpc UpdateIssue(UpdateIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      patch: "/v1/{issue.name=organizations/*/projects/*/issues/*}"
+      body: "issue"
+    };
+    option (google.api.method_signature) = "issue,update_mask";
+  }
+
+  // Deletes an issue. Comments and audit events require `force` to cascade.
+  rpc DeleteIssue(DeleteIssueRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*/projects/*/issues/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Archives an active issue. This is a state transition, not a field edit.
+  // Archiving an already archived issue succeeds and returns it unchanged.
+  rpc ArchiveIssue(ArchiveIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      post: "/v1/{name=organizations/*/projects/*/issues/*}:archive"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Gets a comment.
+  rpc GetComment(GetCommentRequest) returns (Comment) {
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/projects/*/issues/*/comments/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the comments on an issue.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/projects/*/issues/*}/comments"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a comment with a caller-chosen ID.
+  rpc CreateComment(CreateCommentRequest) returns (Comment) {
+    option (google.api.http) = {
+      post: "/v1/{parent=organizations/*/projects/*/issues/*}/comments"
+      body: "comment"
+    };
+    option (google.api.method_signature) = "parent,comment,comment_id";
+  }
+
+  // Updates selected fields of a comment.
+  rpc UpdateComment(UpdateCommentRequest) returns (Comment) {
+    option (google.api.http) = {
+      patch: "/v1/{comment.name=organizations/*/projects/*/issues/*/comments/*}"
+      body: "comment"
+    };
+    option (google.api.method_signature) = "comment,update_mask";
+  }
+
+  // Deletes a comment.
+  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=organizations/*/projects/*/issues/*/comments/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Gets one audit event from the history of an issue.
+  rpc GetAuditEvent(GetAuditEventRequest) returns (AuditEvent) {
+    option (google.api.http) = {
+      get: "/v1/{name=organizations/*/projects/*/issues/*/auditEvents/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the audit history of an issue, oldest entry first by default.
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=organizations/*/projects/*/issues/*}/auditEvents"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// A user is a person who can be a member of organizations and be assigned
+// issues. This message is a read-only mirror of a user owned by the identity
+// provider.
+//
+// (-- aip.dev/not-precedent: Create, Update, and Delete are omitted because
+//     the identity provider owns the user lifecycle. Get and List are provided
+//     so clients can resolve the user names returned by this API. --)
+message User {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/User"
+    pattern: "users/{user}"
+    singular: "user"
+    plural: "users"
+  };
+
+  // The resource name of the user. Format: `users/{user}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The human-readable name of the user, set by the identity provider.
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// An organization is a tenant that owns projects and has a set of members.
+message Organization {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/Organization"
+    pattern: "organizations/{organization}"
+    singular: "organization"
+    plural: "organizations"
+  };
+
+  // The resource name of the organization. Format: `organizations/{organization}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The human-readable name of the organization.
+  string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The time the organization was created.
+  google.protobuf.Timestamp create_time = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the organization was last updated.
+  google.protobuf.Timestamp update_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Etag for optimistic concurrency. A mismatched etag returns `ABORTED`.
+  string etag = 5;
+
+  // The users who belong to this organization. Names use the format
+  // `users/{user}`. At most 1000 members are allowed.
+  repeated string members = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+}
+
+// A project is a collection of issues owned by an organization.
+message Project {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/Project"
+    pattern: "organizations/{organization}/projects/{project}"
+    singular: "project"
+    plural: "projects"
+  };
+
+  // The resource name of the project.
+  // Format: `organizations/{organization}/projects/{project}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The human-readable name of the project.
+  string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A description of the project.
+  string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The time the project was created.
+  google.protobuf.Timestamp create_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the project was last updated.
+  google.protobuf.Timestamp update_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Etag for optimistic concurrency. A mismatched etag returns `ABORTED`.
+  string etag = 6;
+}
+
+// An issue is a unit of work in a project. Its lifecycle state is output only
+// and changes through ArchiveIssue rather than UpdateIssue.
+message Issue {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/Issue"
+    pattern: "organizations/{organization}/projects/{project}/issues/{issue}"
+    singular: "issue"
+    plural: "issues"
+  };
+
+  // The resource name of the issue.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The formal title of the issue.
+  string title = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The long-form description of the issue.
+  string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The lifecycle state of the issue. Set by the service; use ArchiveIssue to
+  // move an issue to `ARCHIVED`.
+  State state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The priority of the issue. New values may be added over time.
+  Priority priority = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // The user assigned to the issue, in the format `users/{user}`.
+  string assignee = 6 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+
+  // Labels attached to the issue. At most 100 values; order is not significant.
+  repeated string labels = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // The user who created the issue, in the format `users/{user}`.
+  string creator = 8 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+
+  // The time the issue was created.
+  google.protobuf.Timestamp create_time = 9
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the issue was last updated by a client request.
+  google.protobuf.Timestamp update_time = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Etag for optimistic concurrency. A mismatched etag returns `ABORTED`.
+  string etag = 11;
+
+  // The lifecycle states an issue can be in.
+  enum State {
+    // The default value. This value is not used by the service.
+    STATE_UNSPECIFIED = 0;
+    // The issue is open and active.
+    ACTIVE = 1;
+    // The issue has been archived and is no longer active.
+    ARCHIVED = 2;
+  }
+
+  // The priority levels an issue can have.
+  enum Priority {
+    // The default value. The service treats it as medium priority.
+    PRIORITY_UNSPECIFIED = 0;
+    // Low priority.
+    LOW = 1;
+    // Medium priority.
+    MEDIUM = 2;
+    // High priority.
+    HIGH = 3;
+    // Urgent priority.
+    URGENT = 4;
+  }
+}
+
+// A comment is a discussion entry attached to an issue.
+message Comment {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/Comment"
+    pattern: "organizations/{organization}/projects/{project}/issues/{issue}/comments/{comment}"
+    singular: "comment"
+    plural: "comments"
+  };
+
+  // The resource name of the comment.
+  // Format: `.../issues/{issue}/comments/{comment}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The user who wrote the comment, in the format `users/{user}`.
+  string author = 2 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+
+  // The text of the comment.
+  string content = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The time the comment was created.
+  google.protobuf.Timestamp create_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the comment was last updated.
+  google.protobuf.Timestamp update_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// An audit event is a server-generated, append-only record of a change to an
+// issue.
+//
+// (-- aip.dev/not-precedent: Create, Update, and Delete are omitted so clients
+//     cannot alter the audit trail. Retention and expunge are handled by a
+//     separate compliance-controlled workflow. --)
+message AuditEvent {
+  option (google.api.resource) = {
+    type: "issuetracker.googleapis.com/AuditEvent"
+    pattern: "organizations/{organization}/projects/{project}/issues/{issue}/auditEvents/{audit_event}"
+    singular: "auditEvent"
+    plural: "auditEvents"
+  };
+
+  // The resource name of the audit event.
+  // Format: `.../issues/{issue}/auditEvents/{audit_event}`.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The time the change was recorded.
+  google.protobuf.Timestamp create_time = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The user who made the change, in the format `users/{user}`.
+  string actor = 3 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+
+  // The action that was recorded.
+  Action action = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A human-readable description of the change.
+  string description = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource field names changed by the action, if applicable.
+  repeated string changed_fields = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The actions that can appear in an audit event.
+  enum Action {
+    // The default value. This value is not used by the service.
+    ACTION_UNSPECIFIED = 0;
+    // The issue was created.
+    ISSUE_CREATED = 1;
+    // The issue was updated.
+    ISSUE_UPDATED = 2;
+    // The issue was archived.
+    ISSUE_ARCHIVED = 3;
+    // A comment was created.
+    COMMENT_CREATED = 4;
+    // A comment was updated.
+    COMMENT_UPDATED = 5;
+    // A comment was deleted.
+    COMMENT_DELETED = 6;
+  }
+}
+
+// Request for GetUser.
+message GetUserRequest {
+  // The name of the user to retrieve. Format: `users/{user}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/User"
+    }
+  ];
+}
+
+// Request for ListUsers.
+message ListUsersRequest {
+  // The maximum number of users to return. Defaults to 50; values above 1000
+  // are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListUsers call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListUsers.
+message ListUsersResponse {
+  // The users from the specified collection.
+  repeated User users = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request for GetOrganization.
+message GetOrganizationRequest {
+  // The name of the organization to retrieve.
+  // Format: `organizations/{organization}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Organization"
+    }
+  ];
+}
+
+// Request for ListOrganizations.
+message ListOrganizationsRequest {
+  // The maximum number of organizations to return. Defaults to 50; values
+  // above 1000 are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListOrganizations call.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListOrganizations.
+message ListOrganizationsResponse {
+  // The organizations visible to the caller.
+  repeated Organization organizations = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request for CreateOrganization.
+message CreateOrganizationRequest {
+  // The ID to use for the organization. If empty, the service generates one.
+  // IDs must match `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`.
+  string organization_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // The organization to create. Its `name` is ignored.
+  Organization organization = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Request for UpdateOrganization.
+message UpdateOrganizationRequest {
+  // The organization to update. Its `name` identifies the resource.
+  Organization organization = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update, relative to `organization`, for example `display_name`
+  // or `members`.
+  google.protobuf.FieldMask update_mask = 2
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for DeleteOrganization.
+message DeleteOrganizationRequest {
+  // The name of the organization to delete.
+  // Format: `organizations/{organization}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Organization"
+    }
+  ];
+
+  // If true, deletes the organization's projects and their descendants.
+  // Otherwise a non-empty organization returns `FAILED_PRECONDITION`.
+  bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for GetProject.
+message GetProjectRequest {
+  // The name of the project to retrieve.
+  // Format: `organizations/{organization}/projects/{project}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Project"
+    }
+  ];
+}
+
+// Request for ListProjects.
+message ListProjectsRequest {
+  // The organization that owns the projects.
+  // Format: `organizations/{organization}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Project"
+    }
+  ];
+
+  // The maximum number of projects to return. Defaults to 50; values above
+  // 1000 are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListProjects call.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListProjects.
+message ListProjectsResponse {
+  // The projects from the specified organization.
+  repeated Project projects = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request for CreateProject.
+message CreateProjectRequest {
+  // The organization that will own the new project.
+  // Format: `organizations/{organization}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Project"
+    }
+  ];
+
+  // The ID to use for the project. If empty, the service generates one.
+  // IDs must match `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`.
+  string project_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The project to create. Its `name` is ignored.
+  Project project = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Request for UpdateProject.
+message UpdateProjectRequest {
+  // The project to update. Its `name` identifies the resource.
+  Project project = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update, relative to `project`.
+  google.protobuf.FieldMask update_mask = 2
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for DeleteProject.
+message DeleteProjectRequest {
+  // The name of the project to delete.
+  // Format: `organizations/{organization}/projects/{project}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Project"
+    }
+  ];
+
+  // If true, deletes the project's issues and their descendants. Otherwise a
+  // non-empty project returns `FAILED_PRECONDITION`.
+  bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for GetIssue.
+message GetIssueRequest {
+  // The name of the issue to retrieve.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Issue"
+    }
+  ];
+}
+
+// Request for ListIssues.
+message ListIssuesRequest {
+  // The project that owns the issues.
+  // Format: `organizations/{organization}/projects/{project}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Issue"
+    }
+  ];
+
+  // The maximum number of issues to return. Defaults to 50; values above 1000
+  // are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListIssues call.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // A filter expression following AIP-160. Supported fields are `state`,
+  // `priority`, `assignee`, `creator`, `labels`, `title`, and `create_time`.
+  // Enum values are case-sensitive strings and timestamps use RFC-3339.
+  // Unknown fields or invalid values return `INVALID_ARGUMENT`.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Comma-separated ordering fields: `create_time`, `update_time`, or `title`.
+  // Ordering is ascending by default; append ` desc` for descending order.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListIssues.
+message ListIssuesResponse {
+  // The issues from the specified project.
+  repeated Issue issues = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request for CreateIssue.
+message CreateIssueRequest {
+  // The project that will own the new issue.
+  // Format: `organizations/{organization}/projects/{project}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Issue"
+    }
+  ];
+
+  // The ID to use for the issue. If empty, the service generates one.
+  // IDs must match `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. A duplicate ID in the
+  // same project returns `ALREADY_EXISTS`.
+  string issue_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The issue to create. Its `name` is ignored.
+  Issue issue = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Request for UpdateIssue.
+message UpdateIssueRequest {
+  // The issue to update. Its `name` identifies the resource, and its `etag`
+  // guards concurrent writes.
+  Issue issue = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update, relative to `issue`, for example `title`, `assignee`,
+  // or `labels`. An omitted mask applies all populated fields; an explicit
+  // empty mask is a no-op.
+  google.protobuf.FieldMask update_mask = 2
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for DeleteIssue.
+message DeleteIssueRequest {
+  // The name of the issue to delete.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Issue"
+    }
+  ];
+
+  // If true, deletes the issue's comments and audit events. Otherwise a
+  // non-empty issue returns `FAILED_PRECONDITION`.
+  bool force = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for ArchiveIssue.
+message ArchiveIssueRequest {
+  // The name of the issue to archive.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Issue"
+    }
+  ];
+}
+
+// Request for GetComment.
+message GetCommentRequest {
+  // The name of the comment to retrieve.
+  // Format: `.../issues/{issue}/comments/{comment}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Comment"
+    }
+  ];
+}
+
+// Request for ListComments.
+message ListCommentsRequest {
+  // The issue that owns the comments.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Comment"
+    }
+  ];
+
+  // The maximum number of comments to return. Defaults to 50; values above
+  // 1000 are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListComments call.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListComments.
+message ListCommentsResponse {
+  // The comments from the specified issue.
+  repeated Comment comments = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+// Request for CreateComment.
+message CreateCommentRequest {
+  // The issue that will own the new comment.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/Comment"
+    }
+  ];
+
+  // The ID to use for the comment. If empty, the service generates one.
+  string comment_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The comment to create. Its `name` and `author` are ignored.
+  Comment comment = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Request for UpdateComment.
+message UpdateCommentRequest {
+  // The comment to update. Its `name` identifies the resource.
+  Comment comment = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update, relative to `comment`, for example `content`.
+  google.protobuf.FieldMask update_mask = 2
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request for DeleteComment.
+message DeleteCommentRequest {
+  // The name of the comment to delete.
+  // Format: `.../issues/{issue}/comments/{comment}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/Comment"
+    }
+  ];
+}
+
+// Request for GetAuditEvent.
+message GetAuditEventRequest {
+  // The name of the audit event to retrieve.
+  // Format: `.../issues/{issue}/auditEvents/{audit_event}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "issuetracker.googleapis.com/AuditEvent"
+    }
+  ];
+}
+
+// Request for ListAuditEvents.
+message ListAuditEventsRequest {
+  // The issue whose history to read.
+  // Format: `organizations/{organization}/projects/{project}/issues/{issue}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "issuetracker.googleapis.com/AuditEvent"
+    }
+  ];
+
+  // The maximum number of audit events to return. Defaults to 50; values above
+  // 1000 are coerced to 1000. Negative values return `INVALID_ARGUMENT`.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token from a previous ListAuditEvents call.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response for ListAuditEvents.
+message ListAuditEventsResponse {
+  // The audit events from the specified issue.
+  repeated AuditEvent audit_events = 1;
+
+  // A token for the next page; empty when there are no more pages.
+  string next_page_token = 2;
+}

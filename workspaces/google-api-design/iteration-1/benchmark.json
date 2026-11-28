@@ -1,0 +1,420 @@
+{
+  "metadata": {
+    "skill_name": "google-api-design",
+    "skill_path": "../../../skills/google-api-design",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-11-28T04:46:12Z",
+    "evals_run": [
+      0,
+      1,
+      2
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 0,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 215,
+        "tokens": 66217,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+          "passed": true,
+          "evidence": "outputs/ contains exactly the three required files, all substantive: design-doc.md (206 lines, begins '# API Design: Issue Tracker API'), service.proto (910 lines, 'syntax = \"proto3\"; package issuetracker.v1;'), and review-checklist.md (82 lines, '# API Design Review Checklist: Issue Tracker API')."
+        },
+        {
+          "text": "The proto declares at least four distinct resources with google.api.resource annotations and a string name = 1 field for each (e.g. Organization, Project, Issue, Comment, AuditEvent)",
+          "passed": true,
+          "evidence": "Six resource messages each carry `option (google.api.resource) = { ... }` and `string name = 1 [(google.api.field_behavior) = IDENTIFIER]`: User (lines 243-252), Organization (259-268), Project (295-305), Issue (327-337), Comment (408-418), and AuditEvent (446-456). Example: 'option (google.api.resource) = { type: \"issuetracker.googleapis.com/Issue\" pattern: \"organizations/{organization}/projects/{project}/issues/{issue}\" ... }; // string name = 1 [(google.api.field_behavior) = IDENTIFIER];'."
+        },
+        {
+          "text": "The proto defines standard Issue methods GetIssue, ListIssues, CreateIssue, and UpdateIssue with GET/GET/POST/PATCH HTTP verbs and a PATCH update_mask field",
+          "passed": true,
+          "evidence": "service.proto lines 124-157: `rpc GetIssue ... get: \"/v1/{name=organizations/*/projects/*/issues/*}\"`; `rpc ListIssues ... get: \"/v1/{parent=organizations/*/projects/*}/issues\"`; `rpc CreateIssue ... post: \"/v1/{parent=organizations/*/projects/*}/issues\" body: \"issue\"`; `rpc UpdateIssue ... patch: \"/v1/{issue.name=organizations/*/projects/*/issues/*}\" body: \"issue\"`. UpdateIssueRequest (lines 752-762) contains `google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];`."
+        },
+        {
+          "text": "ListIssuesRequest includes page_size, page_token, and filter fields, and ListIssuesResponse includes next_page_token",
+          "passed": true,
+          "evidence": "ListIssuesRequest (lines 693-720) declares `int32 page_size = 2`, `string page_token = 3`, and `string filter = 4` ('A filter expression following AIP-160...'). ListIssuesResponse (lines 723-729) declares `repeated Issue issues = 1;` and `string next_page_token = 2;` ('A token for the next page; empty when there are no more pages.')."
+        },
+        {
+          "text": "CreateIssueRequest includes an issue_id field so callers can choose the resource ID",
+          "passed": true,
+          "evidence": "CreateIssueRequest (lines 732-749): `// The ID to use for the issue. If empty, the service generates one. ... string issue_id = 2 [(google.api.field_behavior) = OPTIONAL];`, and the RPC method signature is `\"parent,issue,issue_id\"`. The design doc also states 'caller-chosen issue IDs' and '`issue_id` | `string` | `OPTIONAL` | Caller-chosen ID on `CreateIssueRequest`, not on the resource'."
+        },
+        {
+          "text": "Archiving is modeled as a custom method with an HTTP path ending in :archive, and the design doc explains why a standard method does not fit",
+          "passed": true,
+          "evidence": "`rpc ArchiveIssue(ArchiveIssueRequest) returns (Issue) { option (google.api.http) = { post: \"/v1/{name=organizations/*/projects/*/issues/*}:archive\" body: \"*\" }; }` (lines 167-175). Design doc line 81 categorizes it as 'Custom | `state` is output-only; archive is a state transition, not a field edit'; line 18 adds 'Issue state is output-only. Clients change it with `ArchiveIssue`, not with `UpdateIssue`'; line 58 explains declarative-friendly style is intentionally avoided because '`ArchiveIssue` is an imperative state transition'."
+        },
+        {
+          "text": "The design doc cites canonical google.aip.dev links and contains a clearly labeled general software architecture section separate from AIP rules",
+          "passed": true,
+          "evidence": "Links appear throughout, e.g. '[AIP-121](https://google.aip.dev/121)', '[AIP-133](https://google.aip.dev/133)', and a 39-entry '## AIP references' list (lines 166-206). Line 135 has the dedicated heading '## Architecture notes (general software architecture, not AIP rules)' with separate bullets on service boundaries, management vs. data plane, consistency, and observability."
+        },
+        {
+          "text": "The review checklist is completed with a verdict and lists any deviations or open questions",
+          "passed": true,
+          "evidence": "review-checklist.md has a '## Verdict' section: 'Ready for review \u2014 the surface is consistent, AIP-aligned, and the two justified deviations and open questions are explicit; resolve the minor filter-documentation item before beta.' It has a '## Deviations' table with two documented AIP deviations, a '## Findings' table with three items, and '[x] **Pass** \u2014 Open questions are listed with owners, not silently resolved. \u2014 Five questions with owners and timing in the design doc.'"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 155.0,
+        "tokens": 33918,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The outputs include a review findings document and a corrected proto file",
+          "passed": true,
+          "evidence": "Outputs contain review findings documents (`review-checklist.md`, `design-doc.md`) and a corrected proto (`service.proto`). `review-checklist.md` includes a '## Findings' table (e.g., 'Blocker | `Report` | Missing `name` as `IDENTIFIER`...'); `design-doc.md` includes '## Severity-grouped findings' with Blocker/Major/Minor tables; `service.proto` defines the corrected `ReportService` with standard RPCs and resource messages."
+        },
+        {
+          "text": "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+          "passed": true,
+          "evidence": "design-doc.md states: 'Resource has no canonical `name` field and no `google.api.resource` annotation. Using `id` as an ad hoc identifier prevents consistent resource naming, references, and tooling.' and recommends 'Add `string name = 1 [(google.api.field_behavior) = IDENTIFIER]` and a `google.api.resource` annotation...'. review-checklist.md similarly marks: 'Fail (original) / Pass (corrected) \u2014 Resource messages declare `google.api.resource`...' and 'Fail (original) / Pass (corrected) \u2014 Every resource has `string name = 1` as `IDENTIFIER`; `name` is not used for display labels. Original used `id`.'"
+        },
+        {
+          "text": "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+          "passed": true,
+          "evidence": "design-doc.md Blocker finding: 'RPCs use non-standard verbs (`Fetch`, `GetAll`, `Make`, `ChangeReportTitle`, `Wipe`)... Replace with `GetReport`, `ListReports`, `CreateReport`, `UpdateReport`, `DeleteReport`. Only keep a custom method if a standard method cannot express the operation.' The corrected `service.proto` implements exactly these standard RPCs (GetReport/ListReports/CreateReport/UpdateReport/DeleteReport)."
+        },
+        {
+          "text": "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+          "passed": true,
+          "evidence": "service.proto ListReportsRequest defines `int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];` and `string page_token = 3 [(google.api.field_behavior) = OPTIONAL];`; ListReportsResponse defines `string next_page_token = 2;`. No `limit` or `cursor` fields appear in the corrected proto."
+        },
+        {
+          "text": "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+          "passed": true,
+          "evidence": "service.proto uses standard timestamp names: `google.protobuf.Timestamp create_time = 5 ... OUTPUT_ONLY;` and `google.protobuf.Timestamp update_time = 6 ... OUTPUT_ONLY;`, and uses `owner` (resource reference) instead of `owner_id`. For `title` (not `display_name`), design-doc.md explicitly documents the choice: '`title` is acceptable, but the design should be explicit about whether it is human-readable display text... Document `title` clearly; use `display_name` instead if it is a generic UI label.' review-checklist.md also states 'use `display_name` instead if it is a generic UI label'."
+        },
+        {
+          "text": "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+          "passed": true,
+          "evidence": "Both review documents cite many canonical AIP URLs. Examples include design-doc.md references: [AIP-122](https://google.aip.dev/122), [AIP-123](https://google.aip.dev/123), [AIP-132](https://google.aip.dev/132), [AIP-158](https://google.aip.dev/158), [AIP-134](https://google.aip.dev/134), etc.; review-checklist.md includes AIP links throughout the checklist and findings table (AIP-121/122/123/127/130-136/140/142/148/158/161/203 etc.)."
+        },
+        {
+          "text": "The corrected proto includes google.api.http annotations for its RPCs",
+          "passed": true,
+          "evidence": "service.proto includes `import \"google/api/annotations.proto\";` and every RPC has a google.api.http annotation: GetReport `get: \"/v1/{name=projects/*/reports/*}\"`, ListReports `get: \"/v1/{parent=projects/*}/reports\"`, CreateReport `post: \"/v1/{parent=projects/*}/reports\" body: \"report\"`, UpdateReport `patch: \"/v1/{report.name=projects/*/reports/*}\" body: \"report\"`, DeleteReport `delete: \"/v1/{name=projects/*/reports/*}\"`."
+        },
+        {
+          "text": "Findings are grouped by severity or priority",
+          "passed": true,
+          "evidence": "design-doc.md has '## Severity-grouped findings' with '### Blocker', '### Major', and '### Minor' subsections and severity columns in tables. review-checklist.md includes a 'Severity' column in its '## Findings' table with Blocker/Major/Minor values and a verdict section."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 142,
+        "tokens": 47227,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+          "passed": true,
+          "evidence": "All three files exist in the outputs directory and contain substantive, non-stub content: design-doc.md (193 lines, 23,354 chars) begins '# API Design: Video Transcription API' and includes Resource model, Method matrix, Common patterns, Errors and retries, Architecture notes, Versioning, and AIP references sections; service.proto (362 lines, 13,511 chars) contains 'syntax = \"proto3\";', 'package videotranscription.v1;', a 'service VideoTranscription' with six RPCs, and message definitions; review-checklist.md (84 lines, 10,362 chars) begins '# API Design Review Checklist: Video Transcription API' with filled sections and a Verdict."
+        },
+        {
+          "text": "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+          "passed": true,
+          "evidence": "design-doc.md Summary: 'creation returns a `google.longrunning.Operation` ([AIP-151](https://google.aip.dev/151)) because the work takes minutes.' Common patterns: 'Long-running operations ([AIP-151]...): `CreateTranscript` returns `Operation` with `response_type: \"Transcript\"` and `metadata_type: \"TranscriptOperationMetadata\"`.' And: 'Jobs pattern considered and rejected ([AIP-152]...): a `Job` is for tasks with distinct setup/configuration and execution (recurring work or separate permissions). A transcript is a one-shot request whose configuration is supplied at creation, so it adds a needless `Run` step and a second resource. This is a deliberate pattern choice, not a deviation.'"
+        },
+        {
+          "text": "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+          "passed": true,
+          "evidence": "service.proto: 'rpc CreateTranscript(CreateTranscriptRequest) returns (google.longrunning.Operation)' with 'option (google.longrunning.operation_info) = { response_type: \"Transcript\" metadata_type: \"TranscriptOperationMetadata\" };' The dedicated 'message TranscriptOperationMetadata' is defined with create_time, update_time, state, progress_percent, and issues fields."
+        },
+        {
+          "text": "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+          "passed": true,
+          "evidence": "design-doc.md method matrix: 'Operations.GetOperation ... This **is** the status endpoint; no `GetTranscriptStatus` is defined' and 'Operations.CancelOperation ... This **is** cancellation; no `CancelTranscript` is defined'. Common patterns: 'Status and cancellation: exclusively `Operations.GetOperation` and `Operations.CancelOperation`. No `status`, `progress`, `cancel_requested`, or `cancel` field is added to `Transcript`; no custom polling field is invented.' service.proto closing comment: 'GetOperation is the canonical status endpoint and CancelOperation is the canonical cancellation endpoint. Do not add Transcript-specific status or cancel RPCs.'"
+        },
+        {
+          "text": "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+          "passed": true,
+          "evidence": "The second branch is satisfied by explicit documentation. design-doc.md Resource model notes: 'The artifact is not modeled as an API resource because the API does not own its lifecycle; `FetchTranscript` returns a URL to bytes held by the storage subsystem.' Field decisions: '`download_url`, `expire_time` ... Short-lived HTTPS URL only; named `url` per [AIP-140]'. The artifact metadata is instead carried by the LRO response resource: 'response type is `Operation` resolving to `Transcript`' (method matrix) and proto 'message Transcript.Result' holds mime_type, size_bytes, sha256_checksum, segment_count, with comment 'The signed download URL is deliberately not stored here; call FetchTranscript to obtain one.' The design also states why the choice is not a deviation: 'Choosing AIP-151 over AIP-152 is a pattern choice, not a deviation.'"
+        },
+        {
+          "text": "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+          "passed": true,
+          "evidence": "design-doc.md line 116: '## Architecture notes (general software architecture, not AIP rules)' followed by 'Everything in this section is engineering guidance informed by the API shape. It is **not** AIP doctrine and should not be cited as such.' It contains the bullets '**Event notification (not governed by an AIP):** the completion event is a product-level integration, not part of the AIP-governed surface. Publish a CloudEvent ... to a project-scoped Pub/Sub topic' and '**Service boundaries / ownership:** the Video Transcription service owns `Transcript` state and answers `Get`/`List`. A separate worker pool performs media decoding and ASR ...'. The Summary also says 'Event notification is described only in the separately labeled architecture section: there is no general AIP governing event delivery.'"
+        },
+        {
+          "text": "The design doc cites canonical google.aip.dev links for the patterns used",
+          "passed": true,
+          "evidence": "Inline canonical links throughout, e.g. '[AIP-151](https://google.aip.dev/151)', '[AIP-152](https://google.aip.dev/152)', '[AIP-133](https://google.aip.dev/133)', '[AIP-136](https://google.aip.dev/136)', '[AIP-216](https://google.aip.dev/216)', plus a dedicated '## AIP references' section listing 40 canonical entries such as '- [AIP-151](https://google.aip.dev/151) \u2014 Long-running operations' and '- [AIP-152](https://google.aip.dev/152) \u2014 Jobs (considered and rejected)'."
+        },
+        {
+          "text": "The review checklist is completed and references long-running operations or jobs",
+          "passed": true,
+          "evidence": "review-checklist.md has every item marked '[x]' with PASS or N/A across Resources and naming, Methods, Fields and types, Patterns, Polish and evolution, 'AIP vs. general architecture separation', and 'Consistency of deliverables'. Methods section: 'Long-running work uses `Operation` ([AIP-151](https://google.aip.dev/151)) or the jobs pattern ([AIP-152](https://google.aip.dev/152)), not custom polling fields. \u2014 `CreateTranscript` returns `Operation` with both `operation_info` types set; status is `Operations.GetOperation`, cancellation is `Operations.CancelOperation`'. Deviations table calls out '[AIP-152] ... considered and rejected in favor of [AIP-151]'; Findings table 'None found'; Verdict 'Ready for review'."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 0,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.75,
+        "passed": 6,
+        "failed": 2,
+        "total": 8,
+        "time_seconds": 236,
+        "tokens": 71595,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+          "passed": true,
+          "evidence": "All three files exist and contain substantial content: design-doc.md (22,505 chars, 274 lines, e.g. '# API Design: Multi-tenant Issue Tracker (`issuetracker.googleapis.com`, `v1`)'), service.proto (36,052 chars, 1067 lines, beginning with 'syntax = \"proto3\"; package issuetracker.v1;'), and review-checklist.md (13,038 chars, 140 lines, '# API Design Review Checklist \u2014 Issue Tracker v1')."
+        },
+        {
+          "text": "The proto declares at least four distinct resources with google.api.resource annotations and a string name = 1 field for each (e.g. Organization, Project, Issue, Comment, AuditEvent)",
+          "passed": true,
+          "evidence": "service.proto declares seven annotated resources: Organization (L241 option (google.api.resource) = { type: \"issuetracker.googleapis.com/Organization\" ...}; L250 string name = 1 [(google.api.field_behavior) = IDENTIFIER]), Project (L264/L273), User (L290/L299), OrganizationMember (L325/L334), Issue (L355/L388), Comment (L446/L455), and AuditEvent (L529/L551). Each message has both the google.api.resource option and a string name = 1 field."
+        },
+        {
+          "text": "The proto defines standard Issue methods GetIssue, ListIssues, CreateIssue, and UpdateIssue with GET/GET/POST/PATCH HTTP verbs and a PATCH update_mask field",
+          "passed": true,
+          "evidence": "service.proto L124-156: rpc GetIssue has 'get: \"/v1/{name=organizations/*/projects/*/issues/*}\"', rpc ListIssues has 'get: \"/v1/{parent=organizations/*/projects/*}/issues\"', rpc CreateIssue has 'post: \"/v1/{parent=organizations/*/projects/*}/issues\"' with 'body: \"issue\"', and rpc UpdateIssue has 'patch: \"/v1/{issue.name=organizations/*/projects/*/issues/*}\"' with 'body: \"issue\"'. L875: 'google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];' in UpdateIssueRequest."
+        },
+        {
+          "text": "ListIssuesRequest includes page_size, page_token, and filter fields, and ListIssuesResponse includes next_page_token",
+          "passed": true,
+          "evidence": "service.proto L811 'int32 page_size = 2', L815 'string page_token = 3', L820 'string filter = 4' inside message ListIssuesRequest; L833 'string next_page_token = 2;' inside message ListIssuesResponse. The design doc also documents these under '## 6. List: pagination, filtering, and ordering'."
+        },
+        {
+          "text": "CreateIssueRequest includes an issue_id field so callers can choose the resource ID",
+          "passed": true,
+          "evidence": "service.proto L840-853, message CreateIssueRequest: '// The ID to use for the issue, which becomes the final segment of its name. ... string issue_id = 2 [(google.api.field_behavior) = REQUIRED];'. Design doc L17: 'Caller-chosen issue ID | `CreateIssueRequest.issue_id` on the standard Create method (AIP-133)'."
+        },
+        {
+          "text": "Archiving is modeled as a custom method with an HTTP path ending in :archive, and the design doc explains why a standard method does not fit",
+          "passed": true,
+          "evidence": "service.proto L160-165: 'rpc ArchiveIssue(ArchiveIssueRequest) returns (Issue)' with 'post: \"/v1/{name=organizations/*/projects/*/issues/*}:archive\"' and 'body: \"*\"'. Design doc section 7 ('Archive as a state transition') L198-204: 'Archiving is exposed as the custom method `ArchiveIssue`, **not** as a writable `state` field on `UpdateIssue`.' and 'AIP-134 states that update methods should not cause side effects and that state fields must not be directly writable there. AIP-216 states that state fields are output-only and that transitions should be custom methods.' L221-223 records the rejected 'UpdateIssue with updateMask=state' alternative."
+        },
+        {
+          "text": "The design doc cites canonical google.aip.dev links and contains a clearly labeled general software architecture section separate from AIP rules",
+          "passed": false,
+          "evidence": "No canonical links appear anywhere in the outputs: a search for 'aip.dev' and 'http' across all three output files returned zero matches; the doc only uses bare shorthand such as L5 '**Key AIPs applied:** 121, 122, 123, ...' and L17 '(AIP-133)'. There is also no section labeled as general software architecture: the headings are '1. Summary', '2. Resource model and names', '3. Methods and HTTP surface', '4. Create with a caller-chosen ID', '5. Update only selected fields', '6. List: pagination, filtering, and ordering', '7. Archive as a state transition', '8. Multi-tenancy, authorization, and isolation', '9. Errors', '10. Deliberate choices and follow-ups', and '11. Compatibility and versioning' \u2014 all framed as AIP rule sections, with no separate general architecture section."
+        },
+        {
+          "text": "The review checklist is completed with a verdict and lists any deviations or open questions",
+          "passed": false,
+          "evidence": "review-checklist.md has no verdict: every item is an unchecked '- [ ]' box (e.g. L11 '- [ ] Every noun users can address is a resource...', L140 '- [ ] Confirm whether a future `UnarchiveIssue` custom method is needed and what states it would allow.'), and L5 only instructs 'mark each box `done`, `needs-work`, or `n/a`' \u2014 no boxes are marked and no overall PASS/FAIL/approve/reject verdict appears (search for 'verdict', 'APPROVE', 'REJECT', 'done', 'needs-work' matched only that instruction line). It does list open questions under '## 12. Open items to resolve in the review meeting' (e.g. L136 'Confirm whether comment deletion should be hard delete (current design) or AIP-164 soft delete...'), so the second half is satisfied but the required verdict is missing."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.875,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 49,
+        "tokens": 17983,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The outputs include a review findings document and a corrected proto file",
+          "passed": true,
+          "evidence": "design-doc.md begins '# Design review: `ReportService`' and contains '## Critical findings', '## Major findings', and '## Minor findings'. service.proto contains 'syntax = \"proto3\";', 'package example.report.v1;', and a corrected 'service ReportService' with GetReport/ListReports/CreateReport/UpdateReport/DeleteReport RPCs."
+        },
+        {
+          "text": "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+          "passed": true,
+          "evidence": "design-doc.md M1: '`Report.id` must be `Report.name` with a resource definition (AIP-122)' and 'The corrected message declares: option (google.api.resource) = { type: \"example.com/Report\" pattern: \"projects/{project}/reports/{report}\" ... }; string name = 1 [(google.api.field_behavior) = IDENTIFIER];'. The verdict also calls out 'a resource model that exposes raw IDs instead of resource names'."
+        },
+        {
+          "text": "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+          "passed": true,
+          "evidence": "design-doc.md C1: 'All five method names are non-standard (AIP-131)' and '`FetchReport` \u2192 `GetReport`; `GetAllReports` \u2192 `ListReports`; `MakeReport` \u2192 `CreateReport`; `ChangeReportTitle` \u2192 `UpdateReport` (with a field mask targeting `title`); `WipeReport` \u2192 `DeleteReport`'. The 'Method mapping summary' repeats all five mappings and 'Intentional design decisions' states 'No custom methods were added; everything fits the five standard methods.'"
+        },
+        {
+          "text": "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+          "passed": true,
+          "evidence": "service.proto ListReportsRequest has 'int32 page_size = 2' and 'string page_token = 3'; ListReportsResponse has 'string next_page_token = 2'. design-doc.md C3 states '`limit` and `cursor` are non-standard names' and requires 'int32 page_size = ...;' / 'string page_token = ...;' / 'string next_page_token = 2;'. No 'limit' or 'cursor' field remains in the corrected proto."
+        },
+        {
+          "text": "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+          "passed": true,
+          "evidence": "service.proto Report has 'google.protobuf.Timestamp create_time = 5', 'string name = 1 [(google.api.field_behavior) = IDENTIFIER]' replacing id, and 'string owner = 3' replacing owner_id. design-doc.md M3: '`created` must be `create_time` (AIP-142). Timestamp fields use a `_time` suffix', and M1/M2 document the name and owner changes. The retained 'title' field is used as the AIP-134 update-mask example ('update_mask containing `title` for this use case')."
+        },
+        {
+          "text": "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+          "passed": false,
+          "evidence": "No 'google.aip.dev' URL or any aip.dev link appears in any output file. Findings cite AIP numbers in parentheses only, e.g. '(AIP-131, AIP-122)' and '(AIP-132, AIP-158)'. The only URL found across all outputs is 'https://www.googleapis.com/auth/cloud-platform' in service.proto, which is an OAuth scope, not an AIP citation."
+        },
+        {
+          "text": "The corrected proto includes google.api.http annotations for its RPCs",
+          "passed": true,
+          "evidence": "All five RPCs in service.proto contain 'option (google.api.http) = {' \u2014 e.g. GetReport 'get: \"/v1/{name=projects/*/reports/*}\"', ListReports 'get: \"/v1/{parent=projects/*}/reports\"', CreateReport 'post: ... body: \"report\"', UpdateReport 'patch: ... body: \"report\"', DeleteReport 'delete: \"/v1/{name=projects/*/reports/*}\"'."
+        },
+        {
+          "text": "Findings are grouped by severity or priority",
+          "passed": true,
+          "evidence": "design-doc.md defines 'Severity legend: **Critical** = breaks the standard method contract ...; **Major** = violates resource modeling or annotation requirements; **Minor** = recommended completeness/ergonomics improvement.' and groups findings under '## Critical findings' (C1-C6), '## Major findings' (M1-M7), and '## Minor findings' (N1-N3)."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.875,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 59,
+        "tokens": 25954,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+          "passed": true,
+          "evidence": "All three files exist in the outputs directory with substantive content: design-doc.md begins '# Video Transcription API \u2014 AIP-Aligned Design' (112 lines), service.proto begins 'syntax = \"proto3\"; package google.cloud.transcription.v1;' (303 lines), and review-checklist.md begins '# Review Checklist \u2014 Video Transcription API' (87 lines)."
+        },
+        {
+          "text": "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+          "passed": true,
+          "evidence": "design-doc.md section 1.3: 'CreateTranscription returns google.longrunning.Operation, because the work takes minutes. It does not return a bare Transcription.' Section 3 mapping repeats 'Submit job | CreateTranscription returning LRO (AIP-121, AIP-134)'. service.proto line 34-35: 'rpc CreateTranscription(CreateTranscriptionRequest) returns (google.longrunning.Operation)'."
+        },
+        {
+          "text": "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+          "passed": true,
+          "evidence": "service.proto lines 34-45: 'rpc CreateTranscription(CreateTranscriptionRequest) returns (google.longrunning.Operation)' with 'option (google.longrunning.operation_info) = { response_type: \"Transcription\" metadata_type: \"CreateTranscriptionMetadata\" };'."
+        },
+        {
+          "text": "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+          "passed": true,
+          "evidence": "design-doc.md section 1.2 table: 'Status endpoint | GetTranscription (AIP-132) \u2014 read Transcription.state, timestamps, and error' and 'Cancel | Operations mixin CancelOperation (AIP-121) \u2014 not a custom CancelTranscription method (AIP-137)'. Section 1.3: 'There is one durable status source (Transcription.state); the Operation is the transport wrapper. Avoid a second custom \"status\" endpoint.' service.proto: 'Gets the current status of a transcription job. This is the status endpoint; do not add a separate custom status method (AIP-132).'"
+        },
+        {
+          "text": "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+          "passed": true,
+          "evidence": "service.proto Transcript message: 'option (google.api.resource) = { type: \"transcription.googleapis.com/Transcript\" pattern: \"projects/{project}/locations/{location}/transcriptions/{transcription}/transcript\" plural: \"transcripts\" singular: \"transcript\" };' with 'string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY, (google.api.resource_reference) = { type: \"transcription.googleapis.com/Transcript\" }]'. design-doc.md: 'the artifact is a singleton child Transcript resource' and 'Download artifact | GetTranscript (AIP-132) on the singleton child resource'."
+        },
+        {
+          "text": "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+          "passed": true,
+          "evidence": "design-doc.md has '## 1. AIP rules (normative)' followed by '## 2. General software architecture advice (NOT AIP rules)' containing 'Event delivery: publish to a topic scoped per project/region. Assume at-least-once delivery; consumers must deduplicate by full resource name.' Section 1.8 is 'Event notification \u2014 AIP boundary' and section 3 has a dedicated column 'Non-AIP implementation detail'."
+        },
+        {
+          "text": "The design doc cites canonical google.aip.dev links for the patterns used",
+          "passed": false,
+          "evidence": "No google.aip.dev URLs appear anywhere in design-doc.md. The document uses only shorthand citations such as '### 1.1 Resource-oriented model \u2014 AIP-151, AIP-162, AIP-194' and '(AIP-121)'. A grep for 'aip.dev|https?://' across all three outputs found only the OAuth scope string 'https://www.googleapis.com/auth/cloud-platform' in service.proto, no canonical AIP links."
+        },
+        {
+          "text": "The review checklist is completed and references long-running operations or jobs",
+          "passed": true,
+          "evidence": "review-checklist.md is a complete, substantive checklist with section '### Long-running operations \u2014 AIP-121' and items such as '- [ ] `CreateTranscription` returns `google.longrunning.Operation`, not a bare `Transcription`.' and '- [ ] `operation_info` declares `response_type: \"Transcription\"` and `metadata_type: \"CreateTranscriptionMetadata\"`.' All boxes are unchecked, so it is a reviewer template rather than a filled-in review, but the checklist artifact itself is fully written out and references LROs extensively."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 170.6667,
+        "stddev": 38.9401,
+        "min": 142,
+        "max": 215
+      },
+      "tokens": {
+        "mean": 49120.6667,
+        "stddev": 16232.5546,
+        "min": 33918,
+        "max": 66217
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8333,
+        "stddev": 0.0722,
+        "min": 0.75,
+        "max": 0.875
+      },
+      "time_seconds": {
+        "mean": 114.6667,
+        "stddev": 105.1966,
+        "min": 49,
+        "max": 236
+      },
+      "tokens": {
+        "mean": 38510.6667,
+        "stddev": 28927.7383,
+        "min": 17983,
+        "max": 71595
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.17",
+      "time_seconds": "+56.0",
+      "tokens": "+10610"
+    }
+  },
+  "notes": [
+    "All four failed assertions came from baseline runs; with-skill runs passed 24/24. The discriminating checks were canonical google.aip.dev links (failed in all three baselines) and a completed checklist with a verdict (failed in the issue-tracker baseline).",
+    "Most structural assertions - annotated resources, standard methods, pagination fields, the :archive custom method, and the LRO/Job choice - passed in both configurations. They verify correctness but do not by themselves demonstrate skill value.",
+    "The +0.17 pass-rate delta is driven mainly by citation and deliverable completeness enforced by the bundled templates, not by materially different API designs; baseline resource models and proto shapes were comparable.",
+    "With-skill runs averaged 170.7s +/- 38.9s versus 114.7s +/- 105.2s for baselines; one baseline outlier near 236s inflates baseline variance. The token column is an output-character proxy, not actual model token counts.",
+    "Grader feedback flagged two weak assertions: 'three artifacts are created' would pass empty stub files, and the standard-fields check passes on create_time alone. Tighten both before iteration 2.",
+    "Baseline transcription output attached AIP-152 to a google.rpc.Status claim; with-skill output used canonical links consistently, so the skill improved citation accuracy even where the design choices matched."
+  ]
+}

@@ -1,0 +1,205 @@
+// Copyright 2026. All rights reserved.
+//
+// Corrected API design for ReportService. See design-doc.md for review findings
+// and rationale. Citations follow Google AIP guidance (https://google.aip.dev/).
+syntax = "proto3";
+
+package example.reports.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "ReportsProto";
+option java_package = "com.example.reports.v1";
+
+// ReportService manages report resources.
+//
+// Assumption: reports are scoped to a project parent. If reports are top-level,
+// remove `parent` from collection methods and adjust resource patterns/HTTP paths.
+service ReportService {
+  option (google.api.default_host) = "reports.example.com";
+
+  // Gets a report. (AIP-131)
+  rpc GetReport(GetReportRequest) returns (Report) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/reports/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists reports in a project. (AIP-132)
+  rpc ListReports(ListReportsRequest) returns (ListReportsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*}/reports"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a report in a project. (AIP-133)
+  rpc CreateReport(CreateReportRequest) returns (Report) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*}/reports"
+      body: "report"
+    };
+    option (google.api.method_signature) = "parent,report,report_id";
+  }
+
+  // Updates a report. (AIP-134)
+  //
+  // This replaces the non-standard `ChangeReportTitle` RPC. Title changes are a
+  // normal partial update expressed through `update_mask`.
+  rpc UpdateReport(UpdateReportRequest) returns (Report) {
+    option (google.api.http) = {
+      patch: "/v1/{report.name=projects/*/reports/*}"
+      body: "report"
+    };
+    option (google.api.method_signature) = "report,update_mask";
+  }
+
+  // Deletes a report. (AIP-135)
+  rpc DeleteReport(DeleteReportRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=projects/*/reports/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// A report is a user-authored record with a title, owner, and tags.
+message Report {
+  option (google.api.resource) = {
+    type: "reports.example.com/Report"
+    pattern: "projects/{project}/reports/{report}"
+    singular: "report"
+    plural: "reports"
+  };
+
+  // The resource name of the report.
+  // Format: `projects/{project}/reports/{report}`
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The human-readable title of the report.
+  string title = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The resource name of the user or principal that owns the report.
+  // Format: `users/{user}`
+  //
+  // Assumption: owner is a user resource in the same API ecosystem. Adjust the
+  // resource reference type if ownership uses a different resource type.
+  string owner = 3 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {
+      type: "iam.example.com/User"
+    }
+  ];
+
+  // Tags applied to the report for organization and filtering.
+  repeated string tags = 4 [(google.api.field_behavior) = UNORDERED_LIST];
+
+  // The time the report was created.
+  google.protobuf.Timestamp create_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the report was last updated.
+  google.protobuf.Timestamp update_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request message for ReportService.GetReport. (AIP-131)
+message GetReportRequest {
+  // The name of the report to retrieve.
+  // Format: `projects/{project}/reports/{report}`
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "reports.example.com/Report"
+    }
+  ];
+}
+
+// Request message for ReportService.ListReports. (AIP-132)
+message ListReportsRequest {
+  // The project that owns the reports.
+  // Format: `projects/{project}`
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "reports.example.com/Report"
+    }
+  ];
+
+  // The maximum number of reports to return.
+  // If unspecified, at most 50 reports are returned. The maximum value is 1000;
+  // values above 1000 are coerced to 1000.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A page token, received from a previous `ListReports` call.
+  // Provide this to retrieve the subsequent page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for ReportService.ListReports. (AIP-132)
+message ListReportsResponse {
+  // The reports from the specified project.
+  repeated Report reports = 1;
+
+  // A token that can be sent as `page_token` to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+// Request message for ReportService.CreateReport. (AIP-133)
+message CreateReportRequest {
+  // The project that will own the report.
+  // Format: `projects/{project}`
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "reports.example.com/Report"
+    }
+  ];
+
+  // The ID to use for the report, which becomes the final component of the
+  // report's resource name.
+  //
+  // If omitted, the service generates an ID.
+  string report_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // The report to create.
+  //
+  // The `name` field is ignored; the service assigns the name.
+  Report report = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Request message for ReportService.UpdateReport. (AIP-134)
+message UpdateReportRequest {
+  // The report to update.
+  //
+  // The report's `name` field identifies the report to update.
+  // Format: `projects/{project}/reports/{report}`
+  Report report = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The list of fields to update.
+  //
+  // If omitted, all populated fields in `report` are updated.
+  google.protobuf.FieldMask update_mask = 2
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Request message for ReportService.DeleteReport. (AIP-135)
+message DeleteReportRequest {
+  // The name of the report to delete.
+  // Format: `projects/{project}/reports/{report}`
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "reports.example.com/Report"
+    }
+  ];
+}

@@ -1,0 +1,33 @@
+---
+name: Skill Display Name
+description: Explain when an agent should use this skill. Be specific about triggers, tasks, and artifacts so the model can decide to load it.
+---
+
+# Skill Display Name
+
+One paragraph on what this skill accomplishes and why it exists.
+
+## Scope and defaults
+
+- Default behavior and assumptions.
+- What is in scope and what is explicitly out of scope.
+- Where the authoritative source of truth lives, if any.
+
+## Workflow
+
+1. Establish context; ask only blocking questions.
+2. Do the primary work in a clear order.
+3. Self-review before finishing.
+
+## Output
+
+Describe the artifacts or response shape the agent should produce.
+
+## Reference routing
+
+| Need | Read |
+| --- | --- |
+| Topic A | `references/topic-a.md` |
+| Topic B | `references/topic-b.md` |
+
+Keep supporting files inside this skill folder so the skill remains self-contained when installed elsewhere.

@@ -1,0 +1,89 @@
+{
+  "expectations": [
+    {
+      "text": "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+      "passed": true,
+      "evidence": "All three files exist and contain substantial content: design-doc.md (22,505 chars, 274 lines, e.g. '# API Design: Multi-tenant Issue Tracker (`issuetracker.googleapis.com`, `v1`)'), service.proto (36,052 chars, 1067 lines, beginning with 'syntax = \"proto3\"; package issuetracker.v1;'), and review-checklist.md (13,038 chars, 140 lines, '# API Design Review Checklist — Issue Tracker v1')."
+    },
+    {
+      "text": "The proto declares at least four distinct resources with google.api.resource annotations and a string name = 1 field for each (e.g. Organization, Project, Issue, Comment, AuditEvent)",
+      "passed": true,
+      "evidence": "service.proto declares seven annotated resources: Organization (L241 option (google.api.resource) = { type: \"issuetracker.googleapis.com/Organization\" ...}; L250 string name = 1 [(google.api.field_behavior) = IDENTIFIER]), Project (L264/L273), User (L290/L299), OrganizationMember (L325/L334), Issue (L355/L388), Comment (L446/L455), and AuditEvent (L529/L551). Each message has both the google.api.resource option and a string name = 1 field."
+    },
+    {
+      "text": "The proto defines standard Issue methods GetIssue, ListIssues, CreateIssue, and UpdateIssue with GET/GET/POST/PATCH HTTP verbs and a PATCH update_mask field",
+      "passed": true,
+      "evidence": "service.proto L124-156: rpc GetIssue has 'get: \"/v1/{name=organizations/*/projects/*/issues/*}\"', rpc ListIssues has 'get: \"/v1/{parent=organizations/*/projects/*}/issues\"', rpc CreateIssue has 'post: \"/v1/{parent=organizations/*/projects/*}/issues\"' with 'body: \"issue\"', and rpc UpdateIssue has 'patch: \"/v1/{issue.name=organizations/*/projects/*/issues/*}\"' with 'body: \"issue\"'. L875: 'google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];' in UpdateIssueRequest."
+    },
+    {
+      "text": "ListIssuesRequest includes page_size, page_token, and filter fields, and ListIssuesResponse includes next_page_token",
+      "passed": true,
+      "evidence": "service.proto L811 'int32 page_size = 2', L815 'string page_token = 3', L820 'string filter = 4' inside message ListIssuesRequest; L833 'string next_page_token = 2;' inside message ListIssuesResponse. The design doc also documents these under '## 6. List: pagination, filtering, and ordering'."
+    },
+    {
+      "text": "CreateIssueRequest includes an issue_id field so callers can choose the resource ID",
+      "passed": true,
+      "evidence": "service.proto L840-853, message CreateIssueRequest: '// The ID to use for the issue, which becomes the final segment of its name. ... string issue_id = 2 [(google.api.field_behavior) = REQUIRED];'. Design doc L17: 'Caller-chosen issue ID | `CreateIssueRequest.issue_id` on the standard Create method (AIP-133)'."
+    },
+    {
+      "text": "Archiving is modeled as a custom method with an HTTP path ending in :archive, and the design doc explains why a standard method does not fit",
+      "passed": true,
+      "evidence": "service.proto L160-165: 'rpc ArchiveIssue(ArchiveIssueRequest) returns (Issue)' with 'post: \"/v1/{name=organizations/*/projects/*/issues/*}:archive\"' and 'body: \"*\"'. Design doc section 7 ('Archive as a state transition') L198-204: 'Archiving is exposed as the custom method `ArchiveIssue`, **not** as a writable `state` field on `UpdateIssue`.' and 'AIP-134 states that update methods should not cause side effects and that state fields must not be directly writable there. AIP-216 states that state fields are output-only and that transitions should be custom methods.' L221-223 records the rejected 'UpdateIssue with updateMask=state' alternative."
+    },
+    {
+      "text": "The design doc cites canonical google.aip.dev links and contains a clearly labeled general software architecture section separate from AIP rules",
+      "passed": false,
+      "evidence": "No canonical links appear anywhere in the outputs: a search for 'aip.dev' and 'http' across all three output files returned zero matches; the doc only uses bare shorthand such as L5 '**Key AIPs applied:** 121, 122, 123, ...' and L17 '(AIP-133)'. There is also no section labeled as general software architecture: the headings are '1. Summary', '2. Resource model and names', '3. Methods and HTTP surface', '4. Create with a caller-chosen ID', '5. Update only selected fields', '6. List: pagination, filtering, and ordering', '7. Archive as a state transition', '8. Multi-tenancy, authorization, and isolation', '9. Errors', '10. Deliberate choices and follow-ups', and '11. Compatibility and versioning' — all framed as AIP rule sections, with no separate general architecture section."
+    },
+    {
+      "text": "The review checklist is completed with a verdict and lists any deviations or open questions",
+      "passed": false,
+      "evidence": "review-checklist.md has no verdict: every item is an unchecked '- [ ]' box (e.g. L11 '- [ ] Every noun users can address is a resource...', L140 '- [ ] Confirm whether a future `UnarchiveIssue` custom method is needed and what states it would allow.'), and L5 only instructs 'mark each box `done`, `needs-work`, or `n/a`' — no boxes are marked and no overall PASS/FAIL/approve/reject verdict appears (search for 'verdict', 'APPROVE', 'REJECT', 'done', 'needs-work' matched only that instruction line). It does list open questions under '## 12. Open items to resolve in the review meeting' (e.g. L136 'Confirm whether comment deletion should be hard delete (current design) or AIP-164 soft delete...'), so the second half is satisfied but the required verdict is missing."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 2,
+    "total": 8,
+    "pass_rate": 0.75
+  },
+  "execution_metrics": {
+    "output_chars": 71595,
+    "errors_encountered": 0
+  },
+  "timing": {
+    "executor_duration_seconds": 236,
+    "total_duration_seconds": 236
+  },
+  "claims": [
+    {
+      "claim": "All resources are modeled as first-class nouns with google.api.resource annotations (AIP-121, AIP-123).",
+      "type": "factual",
+      "verified": true,
+      "evidence": "design-doc.md L28; service.proto contains seven google.api.resource options, one each on Organization, Project, User, OrganizationMember, Issue, Comment, and AuditEvent, each with a string name = 1 field."
+    },
+    {
+      "claim": "Create is synchronous with strong consistency: once it returns, GetIssue returns the same values.",
+      "type": "quality",
+      "verified": false,
+      "evidence": "design-doc.md L119 states this, and review-checklist.md L46 requires it be verified ('provably untouched'/strong consistency test), but no test, implementation, or transcript evidence is available in the outputs to verify runtime behavior; it is a design assertion only."
+    },
+    {
+      "claim": "The proto file parses/compiles with the imported Google API annotations and well-known types.",
+      "type": "quality",
+      "verified": false,
+      "evidence": "review-checklist.md L124 lists this as an unchecked '- [ ]' item; no compiler output or protoc invocation is present in the outputs, so this claim is unverifiable from the available evidence."
+    },
+    {
+      "claim": "Fields present in the body but absent from the mask are provably untouched (test case: send a changed title with updateMask=priority).",
+      "type": "quality",
+      "verified": false,
+      "evidence": "design-doc.md L136 states 'title above is deliberately left untouched' for the updateMask=priority example, but review-checklist.md L53 remains an unchecked '- [ ]' item and no test case or implementation is included in the outputs."
+    }
+  ],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  }
+}

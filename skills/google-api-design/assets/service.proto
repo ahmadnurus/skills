@@ -1,0 +1,226 @@
+// Copyright <year> <owner>. All rights reserved.
+//
+// API design for <service>. See design-doc.md for rationale and AIP citations.
+syntax = "proto3";
+
+package <service>.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+// Uncomment when the API uses long-running operations (AIP-151):
+// import "google/longrunning/operations.proto";
+// Uncomment when the API needs field masks (AIP-161):
+// import "google/protobuf/field_mask.proto";
+
+option go_package = "<module>/<service>/v1;<service>pb";
+
+// <Service> exposes <resources> to <audience>.
+service <Service> {
+  option (google.api.default_host) = "<service>.googleapis.com";
+
+  // Gets a <Resource>. (AIP-131)
+  rpc Get<Resource>(Get<Resource>Request) returns (<Resource>) {
+    option (google.api.http) = {
+      get: "/v1/{name=<collection>/*/<resources>/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists <Resource> resources in a collection. (AIP-132)
+  rpc List<Resources>(List<Resources>Request) returns (List<Resources>Response) {
+    option (google.api.http) = {
+      get: "/v1/{parent=<collection>/*}/<resources>"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a <Resource>. (AIP-133)
+  rpc Create<Resource>(Create<Resource>Request) returns (<Resource>) {
+    option (google.api.http) = {
+      post: "/v1/{parent=<collection>/*}/<resources>"
+      body: "<resource>"
+    };
+    option (google.api.method_signature) = "parent,<resource>,<resource>_id";
+  }
+
+  // Updates a <Resource>. (AIP-134)
+  rpc Update<Resource>(Update<Resource>Request) returns (<Resource>) {
+    option (google.api.http) = {
+      patch: "/v1/{<resource>.name=<collection>/*/<resources>/*}"
+      body: "<resource>"
+    };
+    option (google.api.method_signature) = "<resource>,update_mask";
+  }
+
+  // Deletes a <Resource>. (AIP-135)
+  rpc Delete<Resource>(Delete<Resource>Request) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=<collection>/*/<resources>/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // <CustomVerb> performs <operation> on a <Resource>. (AIP-136)
+  // Only keep this RPC if a standard method cannot express the operation.
+  rpc <CustomVerb><Resource>(<CustomVerb><Resource>Request)
+      returns (<CustomVerb><Resource>Response) {
+    option (google.api.http) = {
+      post: "/v1/{name=<collection>/*/<resources>/*}:<customVerb>"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+}
+
+// A <Resource> is <one sentence describing the user-facing concept>.
+message <Resource> {
+  option (google.api.resource) = {
+    type: "<service>.googleapis.com/<Resource>"
+    pattern: "<collection>/{<collection>}/<resources>/{<resource>}"
+    singular: "<resource>"
+    plural: "<resources>"
+  };
+
+  // The resource name of the <Resource>.
+  // Format: <collection>/{<collection>}/<resources>/{<resource>}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The human-readable name of the <Resource>. (AIP-148)
+  string display_name = 2;
+
+  // The time the <Resource> was created. (AIP-148)
+  google.protobuf.Timestamp create_time = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The time the <Resource> was last updated. (AIP-148)
+  google.protobuf.Timestamp update_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Etag for optimistic concurrency. (AIP-154)
+  string etag = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // State of the <Resource>. Define a meaningful zero value. (AIP-216)
+  State state = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Possible states of a <Resource>.
+  enum State {
+    // The default value; unused or unknown state.
+    STATE_UNSPECIFIED = 0;
+    // <description>
+    ACTIVE = 1;
+  }
+
+  // Reference to another resource by name. (AIP-122)
+  // Format: <other_collection>/{<other>}
+  string <other> = 7 [(google.api.resource_reference) = {
+    type: "<service>.googleapis.com/<Other>"
+  }];
+}
+
+message Get<Resource>Request {
+  // The name of the <Resource> to retrieve. (AIP-131)
+  // Format: <collection>/{<collection>}/<resources>/{<resource>}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "<service>.googleapis.com/<Resource>"
+    }
+  ];
+}
+
+message List<Resources>Request {
+  // The collection that owns these <Resource> resources. (AIP-132)
+  // Format: <collection>/{<collection>}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "<service>.googleapis.com/<Resource>"
+    }
+  ];
+
+  // The maximum number of <Resource> resources to return.
+  // If unspecified, at most 50 will be returned. The maximum is 1000;
+  // larger values are coerced to 1000.
+  int32 page_size = 2;
+
+  // A page token from a previous List<Resources> call. (AIP-158)
+  string page_token = 3;
+}
+
+message List<Resources>Response {
+  // The <Resource> resources from the specified collection.
+  repeated <Resource> <resources> = 1;
+
+  // A token for the next page; empty when there are no more pages. (AIP-158)
+  string next_page_token = 2;
+}
+
+message Create<Resource>Request {
+  // The collection that will own the new <Resource>. (AIP-133)
+  // Format: <collection>/{<collection>}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "<service>.googleapis.com/<Resource>"
+    }
+  ];
+
+  // The ID to use for the <Resource>. If empty, the service generates one.
+  string <resource>_id = 2;
+
+  // The <Resource> to create.
+  <Resource> <resource> = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message Update<Resource>Request {
+  // The <Resource> to update. Its `name` identifies the resource. (AIP-134)
+  <Resource> <resource> = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // The fields to update. (AIP-161)
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message Delete<Resource>Request {
+  // The name of the <Resource> to delete. (AIP-135)
+  // Format: <collection>/{<collection>}/<resources>/{<resource>}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "<service>.googleapis.com/<Resource>"
+    }
+  ];
+
+  // If the API supports soft delete (AIP-164), Delete marks the resource
+  // deleted and returns the resource; add Undelete and Expunge custom methods
+  // rather than a non-standard `force` field.
+}
+
+message <CustomVerb><Resource>Request {
+  // The <Resource> to act on.
+  // Format: <collection>/{<collection>}/<resources>/{<resource>}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "<service>.googleapis.com/<Resource>"
+    }
+  ];
+
+  // <Describe custom request parameters.>
+}
+
+message <CustomVerb><Resource>Response {
+  // <Describe the result, or use google.protobuf.Empty / Operation.>
+}
+
+// Deliberate deviations from an AIP must be explained in a comment prefixed
+// aip.dev/not-precedent, both here and in the design doc. Example:
+//
+// string legacy_id = 8 [
+//   // aip.dev/not-precedent: Existing clients send this tuple; removing it
+//   // would break them before v2. Tracked in b/123456.
+//   (google.api.field_behavior) = OUTPUT_ONLY
+// ];

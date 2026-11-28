@@ -1,0 +1,20 @@
+Third-party notices
+===================
+
+Google AIP content
+------------------
+The `skills/google-api-design/references/` digests summarize guidance from
+Google AIPs at https://google.aip.dev/. The AIP site content is licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Code samples from the AIPs are licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+The canonical AIP pages are authoritative. Each reference file links to them.
+
+skill-creator
+-------------
+The development dependency `.agents/skills/skill-creator` comes from
+https://github.com/anthropics/skills and is used for authoring and evaluating
+skills in this repository. See that repository for its license terms.

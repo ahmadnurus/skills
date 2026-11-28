@@ -1,0 +1,15 @@
+{
+  "eval_id": 1,
+  "eval_name": "proto-review-and-correction",
+  "prompt": "Review this API surface against Google AIP guidance and give me a corrected version.\n\nservice ReportService {\n  rpc FetchReport(FetchReportRequest) returns (Report);\n  rpc GetAllReports(GetAllReportsRequest) returns (GetAllReportsResponse);\n  rpc MakeReport(MakeReportRequest) returns (Report);\n  rpc ChangeReportTitle(ChangeReportTitleRequest) returns (Report);\n  rpc WipeReport(WipeReportRequest) returns (Empty);\n}\nmessage Report { string id = 1; string title = 2; string owner_id = 3; repeated string tags = 4; google.protobuf.Timestamp created = 5; }\nmessage GetAllReportsRequest { int32 limit = 1; string cursor = 2; }\nmessage GetAllReportsResponse { repeated Report reports = 1; string cursor = 2; }",
+  "assertions": [
+    "The outputs include a review findings document and a corrected proto file",
+    "The findings identify that Report.id should be a resource name field called name and that a google.api.resource annotation is missing",
+    "The findings recommend replacing FetchReport, GetAllReports, MakeReport, ChangeReportTitle, and WipeReport with standard Get/List/Create/Update/Delete methods (or justify any custom method)",
+    "The corrected proto names list pagination fields page_size, page_token, and next_page_token instead of limit and cursor",
+    "The corrected proto uses standard field names such as display_name and create_time, or explicitly documents why a deviation is retained",
+    "The findings cite at least three canonical google.aip.dev URLs relevant to the issues found",
+    "The corrected proto includes google.api.http annotations for its RPCs",
+    "Findings are grouped by severity or priority"
+  ]
+}

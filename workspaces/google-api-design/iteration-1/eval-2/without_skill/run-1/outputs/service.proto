@@ -1,0 +1,303 @@
+syntax = "proto3";
+
+package google.cloud.transcription.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+
+option csharp_namespace = "Google.Cloud.Transcription.V1";
+option go_package = "cloud.google.com/go/transcription/apiv1;transcriptionpb";
+option java_multiple_files = true;
+option java_outer_classname = "TranscriptionProto";
+option java_package = "com.google.cloud.transcription.v1";
+option php_namespace = "Google\\Cloud\\Transcription\\V1";
+
+// Provides video transcription jobs.
+//
+// A job is represented by a `Transcription` resource. Creating one starts a
+// long-running operation (AIP-121). Status is read with `GetTranscription`,
+// cancellation uses the Operations mixin `CancelOperation` (best-effort), and
+// the finished artifact is read with `GetTranscript`.
+service TranscriptionService {
+  option (google.api.default_host) = "transcription.googleapis.com";
+  option (google.api.oauth_scopes) =
+      "https://www.googleapis.com/auth/cloud-platform";
+
+  // Starts a transcription job. The returned Operation completes when the
+  // Transcript artifact is available.
+  rpc CreateTranscription(CreateTranscriptionRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/locations/*}/transcriptions"
+      body: "transcription"
+    };
+    option (google.api.method_signature) = "parent,transcription";
+    option (google.api.method_signature) = "parent,transcription,transcription_id";
+    option (google.longrunning.operation_info) = {
+      response_type: "Transcription"
+      metadata_type: "CreateTranscriptionMetadata"
+    };
+  }
+
+  // Gets the current status of a transcription job. This is the status
+  // endpoint; do not add a separate custom status method (AIP-132).
+  rpc GetTranscription(GetTranscriptionRequest) returns (Transcription) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/transcriptions/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists transcription jobs with pagination (AIP-133, AIP-158).
+  rpc ListTranscriptions(ListTranscriptionsRequest)
+      returns (ListTranscriptionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/locations/*}/transcriptions"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Deletes a transcription job and its artifact. Optional; include only
+  // when the product exposes retention cleanup (AIP-136).
+  rpc DeleteTranscription(DeleteTranscriptionRequest)
+      returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=projects/*/locations/*/transcriptions/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Reads the transcript artifact for a completed job. This is a singleton
+  // child resource (AIP-132). For large artifacts clients should prefer the
+  // output-only `download_uri` field over `content`.
+  rpc GetTranscript(GetTranscriptRequest) returns (Transcript) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/transcriptions/*/transcript}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // NOTE: The google.longrunning.Operations mixin is declared in the service
+  // config (YAML), not in this proto. It supplies:
+  //   GetOperation, ListOperations, CancelOperation, WaitOperation.
+  // Cancellation is `CancelOperation(name)` and is best-effort (AIP-121).
+}
+
+// A video transcription job.
+message Transcription {
+  option (google.api.resource) = {
+    type: "transcription.googleapis.com/Transcription"
+    pattern: "projects/{project}/locations/{location}/transcriptions/{transcription}"
+    plural: "transcriptions"
+    singular: "transcription"
+  };
+
+  // The resource name of the transcription job.
+  string name = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+
+  // Current lifecycle state of the job.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Cloud Storage URI of the input video. Immutable after creation.
+  string source_uri = 3 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // BCP-47 language code, for example "en-US". Immutable after creation.
+  string language_code = 4 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
+  // Time the job was created.
+  google.protobuf.Timestamp create_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Time the worker started processing.
+  google.protobuf.Timestamp start_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Time the job reached a terminal state.
+  google.protobuf.Timestamp end_time = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Failure details when `state` is FAILED. Uses the same Status type as the
+  // Operation error (AIP-152).
+  google.rpc.Status error = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // URI of the produced transcript artifact. Prefer fetching via the
+  // `Transcript` resource / signed URL rather than embedding bytes here.
+  string transcript_uri = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional user labels (AIP-130 style) for grouping and billing.
+  map<string, string> labels = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Lifecycle states of a Transcription (AIP-124, AIP-170).
+enum State {
+  // Default value. Unspecified.
+  STATE_UNSPECIFIED = 0;
+
+  // Accepted but not yet processing.
+  PENDING = 1;
+
+  // Currently transcribing.
+  RUNNING = 2;
+
+  // Finished successfully; the Transcript artifact is available.
+  SUCCEEDED = 3;
+
+  // Finished with an error; see `error`.
+  FAILED = 4;
+
+  // Cancelled by the caller. Cancellation is best-effort.
+  CANCELLED = 5;
+}
+
+// Metadata for the CreateTranscription long-running operation (AIP-121).
+message CreateTranscriptionMetadata {
+  // Full resource name of the Transcription this operation is creating.
+  string transcription_name = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+
+  // Mirrors `Transcription.state` for convenience while polling.
+  State state = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message CreateTranscriptionRequest {
+  // Required. Parent resource: `projects/{project}/locations/{location}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+
+  // Required. The Transcription to create. `source_uri` is required and
+  // `name` must be unset.
+  Transcription transcription = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional caller-supplied ID (AIP-134). Used for idempotent creation.
+  string transcription_id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetTranscriptionRequest {
+  // Required. Full resource name of the Transcription.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+}
+
+message ListTranscriptionsRequest {
+  // Required. Parent resource: `projects/{project}/locations/{location}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+
+  // Maximum number of Transcriptions to return (AIP-158).
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Page token from a previous response.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional filter expression (AIP-160), e.g. `state = SUCCEEDED`.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional ordering (AIP-161), e.g. `create_time desc`.
+  string order_by = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListTranscriptionsResponse {
+  // The matching Transcriptions.
+  repeated Transcription transcriptions = 1;
+
+  // Token for the next page; empty when there are no more results.
+  string next_page_token = 2;
+
+  // Total number of matching Transcriptions, if known.
+  int32 total_size = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message DeleteTranscriptionRequest {
+  // Required. Full resource name of the Transcription.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcription"
+    }
+  ];
+}
+
+// The singleton transcript artifact belonging to a Transcription.
+message Transcript {
+  option (google.api.resource) = {
+    type: "transcription.googleapis.com/Transcript"
+    pattern: "projects/{project}/locations/{location}/transcriptions/{transcription}/transcript"
+    plural: "transcripts"
+    singular: "transcript"
+  };
+
+  // Resource name: `.../transcriptions/{transcription}/transcript`.
+  string name = 1 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcript"
+    }
+  ];
+
+  // Transcript bytes. Intended for small artifacts only; large transcripts
+  // should use `download_uri`.
+  bytes content = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Short-lived signed URL for downloading the artifact. Output only.
+  string download_uri = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Time the artifact was produced.
+  google.protobuf.Timestamp create_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetTranscriptRequest {
+  // Required. Full resource name of the Transcript singleton.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "transcription.googleapis.com/Transcript"
+    }
+  ];
+}
+
+// Event payload published when a transcription finishes.
+//
+// NOTE: This uses the Google Cloud events / CloudEvents convention, which is
+// an architectural convention and not an AIP requirement. The payload is kept
+// AIP-consistent by carrying the full resource name and the same State enum;
+// do not introduce a second, competing status vocabulary.
+message TranscriptionFinishedEvent {
+  // The finished Transcription resource, including its terminal `state`.
+  Transcription transcription = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}

@@ -1,0 +1,15 @@
+{
+  "eval_id": 2,
+  "eval_name": "lro-video-transcription",
+  "prompt": "We're designing an API for a video transcription service. Submitting a job takes several minutes and includes a status endpoint, cancellation, and a downloadable transcript artifact. The team also wants an event notification when transcription finishes. Give me an AIP-aligned design (design doc, proto skeleton, review checklist) and clearly separate any general software architecture advice from the AIP rules.",
+  "assertions": [
+    "All three artifacts are created: design-doc.md, service.proto, and review-checklist.md in the outputs directory",
+    "The design explicitly chooses google.longrunning.Operation (AIP-151) and/or a Job resource (AIP-152) and explains the choice",
+    "The proto models transcript submission as a long-running operation or a Run custom method returning an Operation, with operation_info response_type and metadata_type when applicable",
+    "The design addresses status retrieval and cancellation through standard operation or job methods rather than inventing ad hoc polling fields",
+    "The transcript artifact is modeled as a resource with a name and resource annotation, or the design explicitly documents why it is instead an LRO response",
+    "The design doc has a clearly labeled general software architecture section covering events or service boundaries, distinct from AIP rules",
+    "The design doc cites canonical google.aip.dev links for the patterns used",
+    "The review checklist is completed and references long-running operations or jobs"
+  ]
+}
